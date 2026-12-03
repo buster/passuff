@@ -1,0 +1,35 @@
+# The project's ise declaration: what a rebuild keeps (`keep:` and `e2e:`),
+# which `source:` entries may be replaced, and the advisory `guidance:` values
+# served with the Ise instructions. Every entry is a project-relative path.
+#
+# `keep:` holds the retained Specification entries: behaviour specifications,
+# vocabulary, templates, contracts, and technical limits. `e2e:` names the
+# End-to-end package the rebuild keeps and is compared separately. `source:`
+# names the replaceable roots. `givn/ise.yaml` is an implicit retained entry
+# and is never removed by `givn ise clean`.
+
+keep:
+  - "givn/specs/**"
+  - "docs/glossary.md"
+  - "docs/domain-model.md"
+  - "docs/reference.md"
+  - "README.md"
+  - "docs/arc42/03-context-and-scope.md"
+  - "docs/limits.md"
+  - "docs/arc42/02-architecture-constraints.md"
+
+e2e:
+  - "crates/passuff-e2e"
+
+source:
+  - "crates/passuff-cli"
+  - "crates/passuff-core"
+  - "crates/passuff-config"
+  - "scripts/**"
+
+guidance:
+  scope: component
+  access: working-tree
+  outcome: adopt
+  fresh_subagent: true
+  default_rebuild: true

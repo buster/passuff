@@ -151,21 +151,20 @@ cargo run --release -p passuff -- --help
 ## Development
 
 ```sh
-./scripts/verify.sh          # formatting, clippy, library tests, component Gherkin tier
+./scripts/verify.sh          # formatting, clippy, Rust tests
 ./scripts/verify.sh --e2e    # frozen black-box suite against the built binaries
 ./measure-coverage.sh        # non-E2E and E2E Cobertura reports
 ./merge-coverages.sh         # merged report
 ```
 
-Coverage requires `cargo-llvm-cov` and the `llvm-tools` component. The component
-runner is `crates/passuff-cli/tests/features_runner.rs`; feature files live under
-`givn/specs/`, and step definitions live under `crates/passuff-cli/tests/steps/`.
-Scenarios marked `@component` run in process with fakes.
+Coverage requires `cargo-llvm-cov` and the `llvm-tools` component. Feature files
+live under `givn/specs/`.
 
 The black-box acceptance package is `crates/passuff-e2e`. It declares no
 dependency on `passuff`, `passuff-core`, or `passuff-config`, reads
-`PASSUFF_BIN_DIR`, selects the `@e2e` scenarios from `givn/specs/`, and executes
-the built `passuff` and `passuff-tui` binaries in child processes.
+`PASSUFF_BIN_DIR`, selects the `@e2e` scenarios from `GIVN_FEATURES` (default
+`givn/specs/`), and executes the built `passuff` and `passuff-tui` binaries in
+child processes.
 `scripts/verify.sh --e2e` builds the binaries and runs the frozen package;
 `scripts/qualify-e2e.sh` proves the package fails for every seeded defect.
 

@@ -19,10 +19,14 @@ async fn main() {
         std::process::exit(2);
     }
 
-    // The acceptance scenarios live in the Specification corpus, not in the
+    // The acceptance scenarios live in the corpus Givn selects, not in the
     // package: the capability feature files own the titles the interaction
     // tables declare. The package owns the step definitions and the harness.
-    let features = format!("{}/../../givn/specs", env!("CARGO_MANIFEST_DIR"));
+    let features = std::env::var_os("GIVN_FEATURES")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| {
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../givn/specs")
+        });
 
     let writer = World::cucumber()
         .max_concurrent_scenarios(1)

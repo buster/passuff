@@ -1,15 +1,14 @@
 <!-- givn:begin:givn-project -->
 This project uses **givn** for spec-driven development. This block is
-auto-maintained by `givn init` / `givn skills sync` — do not edit it by hand.
+auto-maintained by `givn init` / `givn skills sync`; do not edit it by hand.
 
 - Run `givn instructions` as the first action of every session. Do not
-  search, grep, or inspect files to determine what to do next — this command
+  search, grep, or inspect files to determine what to do next; this command
   reports the current project state and the next lifecycle step, including
   `--change <CHANGE>` for active changes. A reported step applies when
   continuing that change; it does not authorize unrelated work or require every
   task to become a Givn change.
-- For new or unclassified work, load `givn-start` to choose answer only, direct
-  work without a Givn change, ideation, or a formal change. For a change whose
+- For new or unclassified work, load `givn-start`. For a change whose
   goal and scope are already clear, run `givn new <change-id>` directly. Honor
   an explicitly requested, applicable path without another routing conversation.
 - For every user-facing question, follow the effective dialog policy from
@@ -27,7 +26,7 @@ auto-maintained by `givn init` / `givn skills sync` — do not edit it by hand.
   agent-selected skill. No generated Givn command files exist.
 - Run `givn status --change <CHANGE>` for a full artifact checklist of an
   active change (includes task progress and pending task descriptions).
-- Tick off each scenario task when its batch is complete — not when the code
+- Tick off each scenario task when its batch is complete, not when the code
   merely compiles. Never batch-check boxes at the end.
 - One atomic `givn commit` per coherent behavior batch, not per scenario. The
   revision message carries the release note as its message subject and names the batch
@@ -41,7 +40,7 @@ auto-maintained by `givn init` / `givn skills sync` — do not edit it by hand.
   force a production diff per scenario. Deduplicate or parameterize genuine
   repetition.
 - The full workflow and available skills are documented in the output of
-  these commands — this block is intentionally just a pointer.
+  these commands; this block is intentionally just a pointer.
 <!-- givn:end:givn-project -->
 
 <!-- givn:begin:communication-policy -->

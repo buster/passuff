@@ -15,14 +15,13 @@
 # The command givn invokes to run your Gherkin suite. Keep its normal command
 # in a project script so this file and the README describe the same workflow.
 #
-# During the first product change, adapt or create the project's Gherkin runner.
-# The adapter must execute GIVN_FEATURES, handle GIVN_RESULT_SCOPE, remove/write
-# a fresh GIVN_RESULT_FILE, and report actual total, passed, failed, and skipped
-# counts. `change` executes every delta scenario, including @e2e; regular
-# excludes @e2e from permanent specs; e2e selects only @e2e from permanent specs.
-# A failed, undefined, pending, ambiguous, or skipped scenario must fail the
-# command. Run the default sentinel for runner/tooling choices and see
-# docs/reference.md#runner-contract for the complete contract.
+# The two commands run two test levels against the same GIVN_FEATURES path:
+# `verify.command` runs non_e2e (excluding @e2e) and `verify.e2e_command` runs
+# only @e2e. Each command removes or overwrites GIVN_RESULT_FILE and reports
+# actual total, passed, failed, and skipped counts; the retired `scope` field
+# must not be written. A failed, undefined, pending, ambiguous, or skipped
+# scenario must fail the command. See `givn instructions testrunner` for the
+# complete contract.
 #
 # The coverage commands below are separate archive inputs. They must produce
 # distinct regular and E2E Cobertura reports; selecting a coverage-instrumented

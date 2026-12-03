@@ -254,9 +254,6 @@ rules: local-only
 addons:
   ise: true
   outline: true
-  architecture_principles: true
-  challenge: true
-  dev_principles: true
   domain_modeling: true
   coverage: true
   readme: true

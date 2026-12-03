@@ -1,8 +1,8 @@
 # passuff limits
 
-The recorded limits a rebuild must keep. `givn/specification.yaml` declares this
-file under `limits`; the `@e2e` scenarios under `givn/specs/**` enforce the
-parts a scenario can observe.
+The recorded limits a rebuild must keep. `givn/ise.yaml` declares this file
+under `keep:`; the `@e2e` scenarios under `givn/specs/**` enforce the parts a
+scenario can observe.
 
 ## Terminal budgets
 
@@ -72,9 +72,9 @@ budgets are the sizes the frozen suite drives.
 
 ## Runner result file
 
-`givn` runs a scope with `GIVN_RESULT_FILE` and `GIVN_RESULT_SCOPE` set. The
+`givn` runs a test level with `GIVN_FEATURES` and `GIVN_RESULT_FILE` set. The
 command's exit code and the file are both part of the result: exit 0 without a
-valid file, or a valid file with a non-zero exit, is not a passing scope.
+valid file, or a valid file with a non-zero exit, is not a passing level.
 
 ### File contract
 
@@ -90,28 +90,26 @@ The runner removes any previous file, then writes JSON with four counts:
 | `passed` | `passed + failed + skipped` equals `total`. |
 | `failed` | Zero. |
 | `skipped` | Zero. |
-| `scope` | Optional. When present it must equal `change` or `e2e`, matching the invocation. |
 
 A missing file, malformed JSON, a zero total, a non-zero failed or skipped
-count, or counts that do not reconcile fails the scope.
+count, or counts that do not reconcile fails the level.
 
-### Scopes
+### Test levels
 
-| Scope | Command | Behavior |
+| Level | Command | Behavior |
 |---|---|---|
-| `change` | `./scripts/verify.sh` | Honours `GIVN_FEATURES`; runs the component corpus in process with fakes. |
-| `e2e` | `./scripts/verify.sh --e2e --package crates/passuff-e2e` | Ignores `GIVN_FEATURES`; builds the product and runs every `@e2e` scenario in `givn/specs` through the frozen package at the named root against the binaries. |
+| `non_e2e` | `./scripts/verify.sh` | Receives `GIVN_FEATURES`; runs formatting, clippy, and the Rust tests. |
+| `e2e` | `./scripts/verify.sh --e2e --package crates/passuff-e2e` | Honours `GIVN_FEATURES`; builds the product and runs only `@e2e` scenarios through the frozen package at the named root against the binaries. |
 
 The frozen runner exits 2 when `PASSUFF_BIN_DIR` does not hold both binaries,
 and 1 when a scenario fails, a step is undefined or skipped, a parse error
-occurs, or no scenario ran. It writes the four counts without `scope`.
+occurs, or no scenario ran. It writes the four counts.
 
 ## What this document does not limit
 
 Platform, dependency, and legal constraints stay in
 [the architecture constraints](arc42/02-architecture-constraints.md), which
-`givn/specification.yaml` also declares. Product behavior stays in
-`givn/specs/`.
+`givn/ise.yaml` also declares. Product behavior stays in `givn/specs/`.
 
 ## Sources
 
@@ -121,5 +119,5 @@ Platform, dependency, and legal constraints stay in
 | Frame composition at each size | `crates/passuff-cli/src/tui/mod.rs`, `crates/passuff-cli/src/tui/render.rs` |
 | Asserted strings and sizes | The `@e2e` scenarios under `givn/specs/**` |
 | Runner counts and exit code | `crates/passuff-e2e/tests/e2e_runner.rs` |
-| Scope selection | `scripts/verify.sh`, `givn/commands.yaml` |
-| Result-file acceptance | `givn` 0.9.20, `src/proof.rs` (`RunnerResult::read`) |
+| Test-level selection | `scripts/verify.sh`, `givn/commands.yaml` |
+| Result-file acceptance | `givn instructions testrunner` |
