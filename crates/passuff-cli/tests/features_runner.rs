@@ -38,7 +38,7 @@ fn main() {
     let features = resolve_features(
         &std::env::var("GIVN_FEATURES").unwrap_or_else(|_| "givn/specs".to_string()),
     );
-    let scope = std::env::var("GIVN_RESULT_SCOPE").unwrap_or_else(|_| "change".to_string());
+    let level = std::env::var("PASSUFF_TEST_LEVEL").unwrap_or_else(|_| "non_e2e".to_string());
     let result_file = std::env::var("GIVN_RESULT_FILE").ok();
     let scenario_filter = std::env::var("GIVN_SCENARIO").ok();
     if let Some(path) = result_file.as_deref() {
@@ -68,15 +68,14 @@ fn main() {
                     return false;
                 }
                 let is_e2e = scenario.tags.iter().any(|tag| tag == "e2e");
-                let matches_scope = match scope.as_str() {
+                let matches_level = match level.as_str() {
                     "e2e" => is_e2e,
-                    "regular" => !is_e2e,
-                    _ => true,
+                    _ => !is_e2e,
                 };
                 let matches_name = scenario_filter
                     .as_deref()
                     .is_none_or(|name| scenario.name == name);
-                matches_scope && matches_name
+                matches_level && matches_name
             })
             .await;
     });

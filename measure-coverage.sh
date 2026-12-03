@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Measure two coverage runs: regular (non-@e2e) and @e2e.
+# Measure two coverage runs: non_e2e (non-@e2e) and @e2e.
 #
 # givn supplies GIVN_COVERAGE_NON_E2E_PATH, GIVN_COVERAGE_E2E_PATH and
 # GIVN_FEATURES. Both reports are written from distinct instrumentation runs.
@@ -24,40 +24,40 @@ case "$features" in
   *) features="$root/$features" ;;
 esac
 
-run_scope() {
-  local scope="$1" output="$2"
-  local scope_features="$features"
-  if [[ "$scope" == "e2e" ]]; then
-    scope_features="${GIVN_COVERAGE_E2E_FEATURES:-$features}"
-    if ! grep -Rqs --include='*.feature' '@e2e' "$scope_features"; then
-      scope_features="$root/givn/specs"
+run_level() {
+  local level="$1" output="$2"
+  local level_features="$features"
+  if [[ "$level" == "e2e" ]]; then
+    level_features="${GIVN_COVERAGE_E2E_FEATURES:-$features}"
+    if ! grep -Rqs --include='*.feature' '@e2e' "$level_features"; then
+      level_features="$root/givn/specs"
     fi
   fi
   cargo "+$toolchain" llvm-cov clean --profraw-only >/dev/null
-  if [[ "$scope" == "regular" ]]; then
+  if [[ "$level" == "non_e2e" ]]; then
     cargo "+$toolchain" llvm-cov --no-report --branch \
       -p passuff-config -p passuff-core -p passuff \
       --features test-support --lib
   fi
-  GIVN_FEATURES="$scope_features" \
-  GIVN_RESULT_SCOPE="$scope" \
-  GIVN_RESULT_FILE="$root/target/coverage-$scope-result.json" \
+  GIVN_FEATURES="$level_features" \
+  PASSUFF_TEST_LEVEL="$level" \
+  GIVN_RESULT_FILE="$root/target/coverage-$level-result.json" \
     cargo "+$toolchain" llvm-cov --no-report --branch \
       -p passuff --features test-support --test features_runner
-  if [[ "$scope" == "e2e" && "$scope_features" != "$root/givn/specs" ]]; then
+  if [[ "$level" == "e2e" && "$level_features" != "$root/givn/specs" ]]; then
     GIVN_FEATURES="$root/givn/specs" \
-    GIVN_RESULT_SCOPE=e2e \
+    PASSUFF_TEST_LEVEL=e2e \
     GIVN_RESULT_FILE="$root/target/coverage-e2e-permanent-result.json" \
       cargo "+$toolchain" llvm-cov --no-report --branch \
         -p passuff --features test-support --test features_runner
   fi
-  local json="$root/target/coverage-$scope.json"
+  local json="$root/target/coverage-$level.json"
   cargo "+$toolchain" llvm-cov report --json --output-path "$json"
   python3 "$root/scripts/json_to_cobertura.py" "$json" "$output"
 }
 
-run_scope regular "$non_e2e"
-run_scope e2e "$e2e"
+run_level non_e2e "$non_e2e"
+run_level e2e "$e2e"
 
 if [[ -z "${KEEP_COVERAGE_TARGET:-}" ]]; then
   cargo "+$toolchain" llvm-cov clean --workspace >/dev/null

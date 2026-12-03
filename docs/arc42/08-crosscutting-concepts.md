@@ -84,7 +84,7 @@ baselines recorded. It has no `clap`, `notify-rust`, `ratatui`, `crossterm`,
 terminal formatting, or delivery dependency. `passuff` is the first adapter;
 it owns the transcript, desktop delivery, sound, signals, and exit codes. A
 `passuff-tui` consumes `passuff-config` and the same core contract. The
-regular Gherkin scenarios call `CliRuntime::run_check` with injected ports; the
+non-e2e Gherkin scenarios call `CliRuntime::run_check` with injected ports; the
 E2E scenarios spawn the CLI binary.
 
 ## Error handling and isolation
@@ -219,15 +219,16 @@ response reports the reset time and skips only that account for the cycle.
 ## Testing and coverage
 
 The Gherkin `.feature` files are the executable specification. A custom
-cucumber-rs runner in `crates/passuff-cli/tests` honors the Givn
-`GIVN_FEATURES`, `GIVN_RESULT_SCOPE`, and `GIVN_RESULT_FILE` contract and fails
-on skipped or undefined steps. On Linux, E2E scenarios spawn the real CLI binary
+cucumber-rs runner in `crates/passuff-cli/tests` receives the same
+`GIVN_FEATURES` path and `GIVN_RESULT_FILE` for both levels and fails on
+skipped or undefined steps. The non_e2e level excludes `@e2e` and also runs
+formatting, clippy, and library tests; the e2e level runs only `@e2e`. On Linux, E2E scenarios spawn the real CLI binary
 against a local wiremock GitHub and a private `dbus-daemon` session with a mock
 `org.freedesktop.Notifications` service, so the real `notify-rust` path is
 exercised. On macOS, E2E uses `RecordingDelivery` and the manual desktop smoke
-covers the real surface. A fake sound player records playback. Regular scenarios
+covers the real surface. A fake sound player records playback. Non-e2e scenarios
 drive `CliRuntime::run_check`, which in turn calls `PassuffCore::refresh`, with a
-`FakeGateway` in process. Coverage runs the regular and E2E scopes separately,
+`FakeGateway` in process. Coverage runs the non_e2e and e2e levels separately,
 instruments the `passuff-config` and `passuff-core` path dependencies, and
 produces two distinct Cobertura reports.
 

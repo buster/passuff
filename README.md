@@ -151,7 +151,7 @@ cargo run --release -p passuff -- --help
 ## Development
 
 ```sh
-./scripts/verify.sh          # formatting, clippy, library tests, regular Gherkin suite
+./scripts/verify.sh          # formatting, clippy, library tests, non-e2e Gherkin suite
 ./scripts/verify.sh --e2e    # @e2e smoke suite against a fake GitHub and D-Bus
 ./measure-coverage.sh        # non-E2E and E2E Cobertura reports
 ./merge-coverages.sh         # merged report
@@ -163,7 +163,7 @@ runner is `crates/passuff-cli/tests/features_runner.rs`; feature files live unde
 `crates/passuff-cli/tests/steps/`.
 
 Project workflow: `givn status` shows the next step; keep the `.feature` file as
-the executable source of behaviour; run both verify scopes before review; create
+the executable source of behaviour; run both verify levels before review; create
 one commit per coherent behaviour batch with `givn commit`.
 
 ## License

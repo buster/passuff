@@ -8,8 +8,7 @@ auto-maintained by `givn init` / `givn skills sync`; do not edit it by hand.
   `--change <CHANGE>` for active changes. A reported step applies when
   continuing that change; it does not authorize unrelated work or require every
   task to become a Givn change.
-- For new or unclassified work, load `givn-start` to choose answer only, direct
-  work without a Givn change, ideation, or a formal change. For a change whose
+- For new or unclassified work, load `givn-start`. For a change whose
   goal and scope are already clear, run `givn new <change-id>` directly. Honor
   an explicitly requested, applicable path without another routing conversation.
 - For every user-facing question, follow the effective dialog policy from

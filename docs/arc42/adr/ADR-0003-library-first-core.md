@@ -58,7 +58,7 @@ terminal and notification dependencies out of the libraries.
 
 `cargo tree -p passuff-core` contains no `clap`, `notify-rust`, `ratatui`, or
 `crossterm`; it may contain `passuff-config` for the shared `CoreConfig` type.
-The regular Gherkin scenarios call `CliRuntime::run_check` with injected ports
+The non-e2e Gherkin scenarios call `CliRuntime::run_check` with injected ports
 and assert the returned `RefreshReport` and exit code. The CLI E2E scenarios
 spawn the `passuff` binary. The follow-up TUI and inbox changes will validate
 the contracts when they are designed.

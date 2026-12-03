@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Gherkin runner for the givn verify contract.
+# Gherkin runner for the givn 1.0 verify contract.
 #
-#   scripts/verify.sh          formatting, clippy, library tests, regular scope
-#   scripts/verify.sh --e2e    only @e2e scenarios
+#   scripts/verify.sh          non_e2e: formatting, clippy, library tests, and
+#                              every scenario not tagged @e2e
+#   scripts/verify.sh --e2e    e2e: only @e2e scenarios
 #
-# givn passes GIVN_FEATURES and GIVN_RESULT_SCOPE; both are honoured. The
-# feature path is made absolute because cargo runs the test binary from the
-# crate directory. The static gates run in the regular scope only, so the e2e
-# invocation stays a single test pass.
+# Both levels execute the same GIVN_FEATURES path. The feature path is made
+# absolute because cargo runs the test binary from the crate directory. The
+# static gates run in the non_e2e level only, so the e2e invocation stays a
+# single test pass.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -17,17 +18,15 @@ export CARGO_INCREMENTAL=0
 export CARGO_PROFILE_DEV_DEBUG=0
 export CARGO_PROFILE_TEST_DEBUG=0
 
-scope="${GIVN_RESULT_SCOPE:-change}"
+level="non_e2e"
 if [[ "${1:-}" == "--e2e" ]]; then
-  scope="e2e"
+  level="e2e"
 fi
-export GIVN_RESULT_SCOPE="$scope"
+export PASSUFF_TEST_LEVEL="$level"
 
 features="${GIVN_FEATURES:-}"
 if [[ -z "$features" ]]; then
-  if [[ "$scope" == "e2e" ]]; then
-    features="$root/givn/specs"
-  elif compgen -G "$root/givn/changes/*/specs" >/dev/null; then
+  if compgen -G "$root/givn/changes/*/specs" >/dev/null; then
     features="$root/givn/changes"
   else
     features="$root/givn/specs"
@@ -37,7 +36,7 @@ case "$features" in
   /*) ;;
   *) features="$root/$features" ;;
 esac
-if [[ "$scope" == "e2e" ]] && ! grep -Rqs --include='*.feature' '@e2e' "$features"; then
+if [[ "$level" == "e2e" ]] && ! grep -Rqs --include='*.feature' '@e2e' "$features"; then
   features="$root/givn/specs"
 fi
 export GIVN_FEATURES="$features"
@@ -47,7 +46,7 @@ mkdir -p "$(dirname "$result_file")"
 rm -f "$result_file"
 export GIVN_RESULT_FILE="$result_file"
 
-if [[ "$scope" != "e2e" ]]; then
+if [[ "$level" != "e2e" ]]; then
   cargo fmt --all -- --check
   cargo clippy --locked --all-targets -- -D warnings
   cargo clippy --locked -p passuff --all-targets --features test-support -- -D warnings

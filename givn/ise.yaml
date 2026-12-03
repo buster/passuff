@@ -1,0 +1,67 @@
+# The project's ise declaration: what a rebuild keeps (`keep:` and `e2e:`),
+# which `source:` entries may be replaced, and the advisory `guidance:` values
+# served with the Ise instructions. Every entry is a project-relative path.
+#
+# `keep:` holds the retained Specification entries: behaviour specifications,
+# vocabulary, templates, static assets, build manifests, contracts, and
+# technical limits. `e2e:` names the End-to-end package the rebuild keeps and
+# is compared separately. `source:` names the replaceable roots. `givn/ise.yaml`
+# is an implicit retained entry and is never removed by `givn ise clean`.
+
+keep:
+  # Behaviour specifications and use-case contracts.
+  - "givn/specs/**"
+
+  # Vocabulary and structural domain model.
+  - "docs/glossary.md"
+  - "docs/domain-model.md"
+
+  # External contracts.
+  - "README.md"
+  - "docs/reference.md"
+  - "docs/arc42/03-context-and-scope.md"
+
+  # Technical limits.
+  - "docs/arc42/02-architecture-constraints.md"
+
+  # Build manifests and release contracts.
+  - "Cargo.toml"
+  - "Cargo.lock"
+  - "rust-toolchain.toml"
+  - "crates/passuff-cli/Cargo.toml"
+  - "crates/passuff-core/Cargo.toml"
+  - "crates/passuff-config/Cargo.toml"
+  - "deny.toml"
+  - "cliff.toml"
+  - "LICENSE"
+  - "CHANGELOG.md"
+
+  # Verification commands, runner scripts, and CI configuration.
+  - "givn/commands.yaml"
+  - "scripts/**"
+  - ".github/**"
+
+  # Coverage entry points outside the replaceable source roots.
+  - "measure-coverage.sh"
+  - "merge-coverages.sh"
+
+  # Static assets referenced by the contracts.
+  - "passuff.gif"
+  - "crates/passuff-cli/assets/notification.wav"
+
+e2e:
+  # The frozen in-process Gherkin runner and every step definition.
+  - "crates/passuff-cli/tests/**"
+
+source:
+  # Replaceable application code. Build manifests, tests, and assets stay.
+  - "crates/passuff-cli/src"
+  - "crates/passuff-core/src"
+  - "crates/passuff-config/src"
+
+guidance:
+  scope: component
+  access: working-tree
+  outcome: adopt
+  fresh_subagent: true
+  default_rebuild: true
