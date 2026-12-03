@@ -3,20 +3,48 @@
 # served with the Ise instructions. Every entry is a project-relative path.
 #
 # `keep:` holds the retained Specification entries: behaviour specifications,
-# vocabulary, templates, contracts, and technical limits. `e2e:` names the
-# End-to-end package the rebuild keeps and is compared separately. `source:`
-# names the replaceable roots. `givn/ise.yaml` is an implicit retained entry
-# and is never removed by `givn ise clean`.
+# vocabulary, templates, static assets, build manifests, contracts, and
+# technical limits. `e2e:` names the End-to-end package the rebuild keeps and
+# is compared separately. `source:` names the replaceable roots. `givn/ise.yaml`
+# is an implicit retained entry and is never removed by `givn ise clean`.
 
 keep:
+  # Behaviour specifications and use-case contracts.
   - "givn/specs/**"
+
+  # Vocabulary and structural domain model.
   - "docs/glossary.md"
   - "docs/domain-model.md"
-  - "docs/reference.md"
+
+  # External contracts.
   - "README.md"
+  - "docs/reference.md"
   - "docs/arc42/03-context-and-scope.md"
+
+  # Technical limits.
   - "docs/limits.md"
   - "docs/arc42/02-architecture-constraints.md"
+
+  # Build manifests and release contracts.
+  - "Cargo.toml"
+  - "Cargo.lock"
+  - "rust-toolchain.toml"
+  - "deny.toml"
+  - "cliff.toml"
+  - "LICENSE"
+  - "CHANGELOG.md"
+
+  # Verification commands and CI configuration.
+  - "givn/commands.yaml"
+  - ".github/**"
+
+  # Coverage entry points outside the replaceable scripts root.
+  - "measure-coverage.sh"
+  - "merge-coverages.sh"
+
+  # Static assets referenced by the contracts.
+  - "passuff.gif"
+  - "crates/passuff-cli/assets/notification.wav"
 
 e2e:
   - "crates/passuff-e2e"
