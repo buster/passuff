@@ -41,6 +41,9 @@ used for a terminal interface.
 | A failed merge clears the pending action and a later external merge notifies | keep | The steps prove the failure cleanup and the later notification together; splitting would lose the regression. |
 | A write failure is reported as failed and does not suppress a later notification | keep | The steps prove the error mapping and the later notification together; splitting would lose the spec-gap regression. |
 | A pending merge that outlives the poll window is reported unavailable | keep | The steps prove the five-second bound, the failed result, the cleanup, and the later notification together; splitting would lose the regression. |
+| A read-only watching account leaves the merge to another writer | keep | The extra steps are the two-account setup; the scenario is the only proof that a read-only watching account defers to a writer and that the writer is preselected. |
+| The merge checks the head observed by the watching account | keep | The two accounts observe different heads; the scenario is the only proof that the confirmed head comes from the watching account, not the acting account. |
+| A merge as another writer does not notify any watching account | keep | The scenario is the only proof that the own-merge marker suppresses the state-change notification on every account that watches the pull request. |
 
 ## Implementation evidence check
 
@@ -51,10 +54,8 @@ used for a terminal interface.
    `crates/passuff-cli/tests/steps/merge_pull_request.rs` and the other step
    files. The `{}` grep hits are format strings, not step bodies. The empty
    match arm found during the check was replaced with `continue`.
-2. **Commit cross-check.** The tasks file has 18 scenario `COMMIT:` lines. The
-   sample `3dce94b` contains the domain/observation/TUI/step-file
-   implementation; `5b9e5c9` contains `action_api.rs`, `action.rs`, the gateway,
-   and the TUI dispatch. The `givn check tasks` scenario commit check passed.
+2. **Commit cross-check.** Every scenario task has a checked `COMMIT:` line.
+   The `givn check tasks` scenario commit check passed for all 27 scenarios.
 3. **Components.** `PullRequestActions` is declared in `action_api.rs` and
    implemented by `ActionService` in `action.rs`; `GitHubWriteGateway` is
    implemented by `GitHubApiAdapter`. The composition root `tui_main.rs`
@@ -71,9 +72,9 @@ used for a terminal interface.
    implementation exists.
 8. **One e2e per action.** The interaction inventory has one normalized entry
    and one e2e scenario.
-9. **Test levels.** `verification/tasks-verification.json` at `77be0bf` records
-   `non_e2e` 25/25 and `e2e` 1/1, zero failed or skipped; the component corpus
-   is 197/197 and the change receipt is 26 scenarios. The e2e transcript is the
+9. **Test levels.** `verification/tasks-verification.json` at `9c86f2b` records
+   `non_e2e` 31/31 and `e2e` 1/1, zero failed or skipped; the component corpus
+   is 197/197 and the change receipt is 32 scenarios. The e2e transcript is the
    committed visual evidence.
 10. **Design diff.** Four small adjustments are recorded in `design.md`:
     `PullRequestView.head_oid`, `CurrentObservation.viewer_permission`, the
@@ -97,25 +98,18 @@ used for a terminal interface.
 - Working-tree limitation: green verification proves the tested behavior, not
   that the Specification alone was sufficient. The previous implementation
   remains in history; this is not a clean-room claim.
-- Both levels executed after the second rebuild: the component corpus is
-  197/197 and the change corpus 25/25, zero failed or skipped; the e2e level is
-  1/1. The second rebuild is not adopted; it exposed the service permission,
-  cross-account fixture, and poll-bound gaps. The third fresh rebuild follows
-  the corrected Specification and is the adopted candidate.
-- `givn ise check --since 353a1ce` (the post-rebuild Specification alignment)
-  reports `Specification: match`, `Retained files (keep): match`,
-  `End-to-end tests (e2e): match`, and 6 outside-scope paths (design, tasks,
-  and the verification receipts), all advisory. The user-docs commit
-  `6eea68f` is the latest frozen revision; `givn ise check --since 6eea68f`
-  reports zero outside-scope changes.
-- **Rebuild finding:** `spec gap` (recorded in `proposal.md`). The second
-  fresh rebuild found three missing Specification requirements: the service
-  recheck of the acting account's write permission, a fixture that forces the
-  cross-account owner, and a bounded pending-result poll. Use case R3, R12,
-  R13, extensions 2c and 3e, and the new scenarios "A read-only acting account
-  cannot merge after the overlay opens" and "A pending merge that outlives the
-  poll window is reported unavailable" correct them. The third fresh rebuild
-  starts from the corrected Specification.
+- Both levels executed after the sixth rebuild: the component corpus is
+  197/197 and the change corpus 31/31, zero failed or skipped; the e2e level is
+  1/1. The sixth fresh rebuild is adopted at `c232d65`.
+- `givn ise check --since 24789bb` reports `Specification: match`, `Retained
+  files (keep): match`, `End-to-end tests (e2e): match`, and one outside-scope
+  path (`tasks.md`), which is advisory.
+- **Rebuild finding:** `spec gap` (recorded in `proposal.md`). The third
+  rebuild found the missing restart reconciliation and watching-account request;
+  the fourth found the multi-account notification lifecycle; the fifth found the
+  confirmation-time open/review/merge rechecks and the stacked result naming.
+  Use case R1, R9, R13, R14, extensions 2d and 3c, and the new scenarios correct
+  them. The sixth rebuild found no gap and is adopted.
 
 ## Architecture conformance
 
@@ -142,7 +136,7 @@ used for a terminal interface.
 | Merge runtime flow | `docs/arc42/06` | Yes | Action Service section | Batch 2 | `tui_main.rs`, `action.rs` | yes |
 | Write path, permissions, own merge, error path | `docs/arc42/08` | Yes | D3-D6 | Batches 2-4, spec-gap batch | `classifier.rs`, `action.rs` | yes |
 | ADR-0008 | `docs/arc42/09` | Yes | D2 | Batch 2 | `docs/arc42/adr/ADR-0008-pull-request-write-path.md` | yes |
-| QS-034, QS-035 | `docs/arc42/10` | Yes | Result and permission rules | Batches 1-2 | The 18 component scenarios and the e2e | yes |
+| QS-034, QS-035 | `docs/arc42/10` | Yes | Result and permission rules | Batches 1-2 | The 31 component scenarios and the e2e | yes |
 | R-037 to R-043 | `docs/arc42/11` | Yes | D2, D3, D4, D6 | Batches 2-4, spec-gap batches | `action.rs`, `github.rs` | yes |
 | Nine terms | `docs/arc42/12` → `docs/glossary.md` | Yes | Vocabulary | Glossary rows | `docs/glossary.md` and the code symbols | yes |
 | Deployment | `docs/arc42/07` | No | Same binaries and local files | No task | No deployment change | yes |
@@ -175,8 +169,9 @@ ARC42 CONFORMANCE: CLEAN
 ## Coverage
 
 No dead code was found; `cargo clippy --all-targets -- -D warnings` passes. The
-new production paths are exercised by the 18 component scenarios, the e2e
-scenario, and the six `action.rs` unit tests. The asynchronous result expiry
+new production paths are exercised by the 31 component scenarios and the e2e
+scenario; the earlier `action.rs` unit tests were converted to component
+scenarios. The asynchronous result expiry
 after GitHub's 24-hour retention is legitimately hard to test locally; the
 bounded poll and the next-observation reconciliation are the local behavior,
 and the pending cleanup regression at `0f1809a` covers the terminal
