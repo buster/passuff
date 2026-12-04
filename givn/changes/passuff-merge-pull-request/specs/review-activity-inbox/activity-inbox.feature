@@ -1,7 +1,7 @@
 @givn.delta @activity-inbox
 Feature: Activity inbox
 
-  @givn.modified @wip @activity-inbox
+  @givn.modified @activity-inbox
   Scenario: A version-1 state loads with empty history
     Given  a configured account "personal" with login "octo-personal"
     And  a version-1 state file with one watched pull request
