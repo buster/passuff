@@ -8,6 +8,16 @@ Design: `design.md`.
 - [x] **Setup: runner, strict mode, and step skeleton.**
   - Design constraints: `./scripts/verify.sh` is the non-e2e command and `./scripts/verify.sh --e2e` is the e2e command; the runner is `crates/passuff-cli/tests/features_runner.rs` with `.fail_on_skipped()`; the new step file is `crates/passuff-cli/tests/steps/merge_pull_request.rs`, registered in `features_runner.rs`; a new step body starts as `unimplemented!()`.
   - Proof: run `GIVN_FEATURES=givn/changes GIVN_SCENARIO="An approved, clean pull request offers merge" cargo test -p passuff --features test-support --test features_runner`, confirm non-zero, then leave the `@wip` scenario failing until its batch.
+  - Proof output:
+
+      ```text
+      FAILED: Strict probe :: Undefined merge step fails
+
+        undefined Given  -> an undefined merge step
+          Step doesn't match any function
+      givn test-result: total 1, passed 0, failed 1, skipped 0
+      ```
+
   - End state: the skeleton compiles; the strict-mode proof is recorded in the commit body.
 
 ## Batch 1: Merge availability and confirmation

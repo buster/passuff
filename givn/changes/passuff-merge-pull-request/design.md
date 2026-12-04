@@ -51,7 +51,8 @@ New domain values in `crates/passuff-core/src/domain.rs`:
 `AuthoredPullRequest` gains `review_decision`, `merge_state`,
 `viewer_permission`, and `allowed_merge_methods`. `CurrentObservation` and
 `WatchedPullRequest` gain `review_decision`, `merge_state`,
-`allowed_merge_methods`, `pending_action`, `merge_result`, and `own_merge`.
+`allowed_merge_methods`, `viewer_permission`, `pending_action`, `merge_result`,
+and `own_merge`.
 All new persisted fields use `#[serde(default)]`.
 
 `WatcherState.version` moves from 2 to 3. A version-1 or version-2 state loads
@@ -59,7 +60,7 @@ with empty new fields and is rewritten as version 3. A corrupt or unknown
 version keeps the existing quarantine behavior.
 
 `PullRequestView` gains `account: String` (the watching account),
-`review_decision`, `merge_state`, `allowed_strategies`,
+`head_oid`, `review_decision`, `merge_state`, `allowed_strategies`,
 `acting_accounts: Vec<String>`, `default_acting_account: Option<String>`,
 `pending_action`, and `merge_result`. The `InboxView` builder collects
 `acting_accounts` from every account whose observation recorded
@@ -178,7 +179,9 @@ merge(token, graphql_url, key, strategy, expected_head, stack)
 ```
 
 Standalone: GraphQL `mergePullRequest` with `pullRequestId`, `mergeMethod`
-(`SQUASH` or `REBASE`), and `expectedHeadOid`; GraphQL errors map to `Failed`.
+(`SQUASH` or `REBASE`), and `expectedHeadOid`; the gateway receives the pull
+request node id because the GraphQL mutation requires it. GraphQL errors map
+to `Failed`.
 
 Stacked: `PUT {rest_base}/repos/{repository}/pulls/{number}/merge-async` with
 `{ "sha": expected_head, "merge_method": "squash"|"rebase",
@@ -203,7 +206,7 @@ test twin.
 - `tui_main::apply_action` calls `ActionService::merge`, reloads the inbox, and
   writes the result to the status line. A failure writes the reason; the
   overlay closes only on a request that reached the service.
-- The `--keys` parser adds `m`, `y`, `n`, and `s`.
+- The `--keys` parser in `tui_main.rs` adds `m`, `y`, `n`, and `s`.
 
 The result status text is:
 - `merged acme/api#42`
