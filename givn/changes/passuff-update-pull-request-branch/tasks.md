@@ -110,9 +110,9 @@ Design: `design.md`.
 
 ## Rebuild batch
 
-- [ ] **Rebuild start: commit the base and clean the action component**
+- [x] **Rebuild start: commit the base and clean the action component**
   - Design constraints: the base is the last implementation batch; `givn ise clean crates/passuff-core/src/action.rs`; `Rebuild execution: fresh context`.
-  - [ ] COMMIT: <hash> -- Batch: branch-update-rebuild-base
+  - [x] COMMIT: 7864f2e -- Batch: branch-update-rebuild-base
 
 - [ ] **Rebuild verification: adopt the fresh rebuild**
   - Design constraints: the fresh subagent receives the change id, the updated Specification paths, the test commands, and `givn instructions ise`; no deleted code or design notes; `givn ise check --since <base>`; both levels.
