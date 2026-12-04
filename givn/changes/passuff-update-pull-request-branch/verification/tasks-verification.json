@@ -1,0 +1,80 @@
+{
+  "schema": 4,
+  "change": "passuff-update-pull-request-branch",
+  "status": "passed",
+  "head": "594625d2f714b1bedcb47517bd443e2bb5010323",
+  "features_path": "givn/changes/passuff-update-pull-request-branch/specs",
+  "features_digest": "91d30fcb8d435ef116d02eaf55a089c43d8088078ea797e9da09cdcb29123d53",
+  "command_digest": "724a626ac8ced85e6ca8bda57e45670a8c47c13dff9aee9424b1504faaf5be78",
+  "command": "./scripts/verify.sh",
+  "tested_content_digest": "317de547106e843a4375b18760eebe60abcd0531ca3637f4e4c1c2150bbc6c40",
+  "content_scope": "change-proof/v1",
+  "runner_exit": 0,
+  "result": {
+    "total": 15,
+    "passed": 15,
+    "failed": 0,
+    "skipped": 0
+  },
+  "test_levels": {
+    "e2e": {
+      "status": "passed",
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 1.6749963650000002
+    },
+    "non_e2e": {
+      "status": "passed",
+      "total": 15,
+      "passed": 15,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 6.991067415
+    }
+  },
+  "test_level_evidence": {
+    "component": {
+      "inputs": {
+        "revision": "594625d2f714b1bedcb47517bd443e2bb5010323",
+        "features_digest": "feee12c00f3fe3b12aaaed2f5786b75566c115fe51c5af940de8229cbf7ad5d6",
+        "command_digest": "724a626ac8ced85e6ca8bda57e45670a8c47c13dff9aee9424b1504faaf5be78",
+        "content_digest": "317de547106e843a4375b18760eebe60abcd0531ca3637f4e4c1c2150bbc6c40",
+        "test_level": "component"
+      },
+      "result_digest": "b6b0553dc37442142dc08d06e7ddbb6b30c693946f189a4e54538321195123c9"
+    },
+    "e2e": {
+      "inputs": {
+        "revision": "594625d2f714b1bedcb47517bd443e2bb5010323",
+        "features_digest": "91d30fcb8d435ef116d02eaf55a089c43d8088078ea797e9da09cdcb29123d53",
+        "command_digest": "35a094569ae36313ab870cd6093c367757767b4199936126ccb855e87e67532f",
+        "content_digest": "317de547106e843a4375b18760eebe60abcd0531ca3637f4e4c1c2150bbc6c40",
+        "test_level": "e2e"
+      },
+      "result_digest": "a680ce54c5566c91cde5d309776a75e7030675ca0efd94e9fcfc3853f5722fce"
+    },
+    "non_e2e": {
+      "inputs": {
+        "revision": "594625d2f714b1bedcb47517bd443e2bb5010323",
+        "features_digest": "91d30fcb8d435ef116d02eaf55a089c43d8088078ea797e9da09cdcb29123d53",
+        "command_digest": "724a626ac8ced85e6ca8bda57e45670a8c47c13dff9aee9424b1504faaf5be78",
+        "content_digest": "317de547106e843a4375b18760eebe60abcd0531ca3637f4e4c1c2150bbc6c40",
+        "test_level": "non_e2e"
+      },
+      "result_digest": "815011524828ea0a3b31af693b91bc0f66b51c802d21b4312084e94f8ce8cf18"
+    }
+  },
+  "component": {
+    "features_path": "givn/specs",
+    "features_digest": "feee12c00f3fe3b12aaaed2f5786b75566c115fe51c5af940de8229cbf7ad5d6",
+    "result": {
+      "total": 227,
+      "passed": 227,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "finished_at_unix": 1796387858
+}
