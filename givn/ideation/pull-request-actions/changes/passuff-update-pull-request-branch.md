@@ -1,6 +1,6 @@
 # Change seed: passuff-update-pull-request-branch
 
-Status: ready
+Status: proposed by passuff-update-pull-request-branch
 
 - Use-case IDs: update-pull-request-branch
 - Topic: pull-request-actions

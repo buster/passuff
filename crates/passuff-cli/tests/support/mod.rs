@@ -21,12 +21,12 @@ use passuff_config::{
 };
 use passuff_core::{
     AccountObservation, AccountProbe, ActionService, ActivityEvent, ActivityRecord,
-    AllowedMergeMethods, ApiAllowance, AuthoredPullRequest, CiResult, CiState, Comment,
-    CredentialError, CredentialSource, GhLogin, GitHubError, GitHubGateway, GitHubWriteGateway,
-    Inbox, JsonStateStore, MergeResult, MergeState, MergeStrategy, PendingAction, PrState,
-    ProbePullRequest, PullRequestActions, PullRequestKey, PullRequestStack, RefreshReport, Review,
-    ReviewComment, ReviewDecision, SnapshotStore, StateError, SystemCredentialSource,
-    WatchedPullRequest, WatcherState,
+    AllowedMergeMethods, ApiAllowance, AuthoredPullRequest, BranchUpdateMethod, BranchUpdateResult,
+    CiResult, CiState, Comment, CredentialError, CredentialSource, GhLogin, GitHubError,
+    GitHubGateway, GitHubWriteGateway, Inbox, JsonStateStore, MergeResult, MergeState,
+    MergeStrategy, PendingAction, PrState, ProbePullRequest, PullRequestActions, PullRequestKey,
+    PullRequestStack, RefreshReport, Review, ReviewComment, ReviewDecision, SnapshotStore,
+    StateError, SystemCredentialSource, WatchedPullRequest, WatcherState,
 };
 use serde_json::Value;
 use tempfile::TempDir;
@@ -1448,6 +1448,19 @@ if [ \"$1\" = \"auth\" ] && [ \"$2\" = \"token\" ]; then\n  shift 2\n  user=\"\"
         self.write_gateway.set_results(results);
     }
 
+    pub fn set_branch_update_results(&self, results: Vec<BranchUpdateResult>) {
+        self.write_gateway.set_branch_update_results(results);
+    }
+
+    pub fn set_branch_update_gateway_failure(&self, reason: &str) {
+        self.write_gateway
+            .set_branch_update_failure(Some(reason.to_string()));
+    }
+
+    pub fn branch_update_requests(&self) -> Vec<BranchUpdateRecord> {
+        self.write_gateway.branch_update_requests()
+    }
+
     pub fn set_merge_gateway_failure(&self, reason: &str) {
         self.write_gateway.set_failure(Some(reason.to_string()));
     }
@@ -1969,12 +1982,23 @@ pub struct MergeRecord {
     pub stacked: bool,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BranchUpdateRecord {
+    pub key: PullRequestKey,
+    pub node_id: String,
+    pub method: BranchUpdateMethod,
+    pub expected_head: String,
+}
+
 #[derive(Debug, Clone)]
 pub struct FakeWriteGateway {
     results: Arc<Mutex<VecDeque<MergeResult>>>,
     pending: Arc<Mutex<Option<String>>>,
     failure: Arc<Mutex<Option<String>>>,
     requests: Arc<Mutex<Vec<MergeRecord>>>,
+    branch_update_results: Arc<Mutex<VecDeque<BranchUpdateResult>>>,
+    branch_update_failure: Arc<Mutex<Option<String>>>,
+    branch_update_requests: Arc<Mutex<Vec<BranchUpdateRecord>>>,
 }
 
 impl Default for FakeWriteGateway {
@@ -1984,6 +2008,9 @@ impl Default for FakeWriteGateway {
             pending: Arc::new(Mutex::new(None)),
             failure: Arc::new(Mutex::new(None)),
             requests: Arc::new(Mutex::new(Vec::new())),
+            branch_update_results: Arc::new(Mutex::new(VecDeque::new())),
+            branch_update_failure: Arc::new(Mutex::new(None)),
+            branch_update_requests: Arc::new(Mutex::new(Vec::new())),
         }
     }
 }
@@ -2002,6 +2029,27 @@ impl FakeWriteGateway {
         *self.failure.lock().expect("merge failure") = reason;
     }
 
+    pub fn set_branch_update_results(&self, results: Vec<BranchUpdateResult>) {
+        *self
+            .branch_update_results
+            .lock()
+            .expect("branch update results") = results.into();
+    }
+
+    pub fn set_branch_update_failure(&self, reason: Option<String>) {
+        *self
+            .branch_update_failure
+            .lock()
+            .expect("branch update failure") = reason;
+    }
+
+    pub fn branch_update_requests(&self) -> Vec<BranchUpdateRecord> {
+        self.branch_update_requests
+            .lock()
+            .expect("branch update requests")
+            .clone()
+    }
+
     fn next_result(&self) -> MergeResult {
         let mut results = self.results.lock().expect("merge results");
         if let Some(result) = results.pop_front() {
@@ -2014,6 +2062,14 @@ impl FakeWriteGateway {
         } else {
             MergeResult::Merged
         }
+    }
+
+    fn next_branch_update_result(&self) -> BranchUpdateResult {
+        let mut results = self
+            .branch_update_results
+            .lock()
+            .expect("branch update results");
+        results.pop_front().unwrap_or(BranchUpdateResult::Updated)
     }
 }
 

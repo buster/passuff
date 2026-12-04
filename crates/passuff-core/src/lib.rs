@@ -17,11 +17,12 @@ pub use credential::{CredentialError, CredentialSource, GhLogin, SystemCredentia
 pub use cycle::PassuffCore;
 pub use domain::{
     excerpt, Account, AccountFailure, AccountFailureKind, AccountState, ActivityEvent,
-    ActivityRecord, AllowedMergeMethods, ApiAllowance, AuthoredPullRequest, Baseline, ChangeProbe,
-    ChangeSignal, CiResult, CiState, Comment, CoreError, CurrentObservation, LoginSet, MergeResult,
-    MergeState, MergeStrategy, Notification, PendingAction, PrState, ProbePullRequest,
-    PullRequestKey, PullRequestStack, RefreshReport, Review, ReviewComment, ReviewDecision,
-    ScopeSnapshot, StateError, WatchedPullRequest, WatcherState,
+    ActivityRecord, AllowedMergeMethods, ApiAllowance, AuthoredPullRequest, Baseline,
+    BranchUpdateMethod, BranchUpdateResult, ChangeProbe, ChangeSignal, CiResult, CiState, Comment,
+    CoreError, CurrentObservation, LoginSet, MergeResult, MergeState, MergeStrategy, Notification,
+    PendingAction, PrState, ProbePullRequest, PullRequestKey, PullRequestStack, RefreshReport,
+    Review, ReviewComment, ReviewDecision, ScopeSnapshot, StateError, WatchedPullRequest,
+    WatcherState,
 };
 pub use github::{
     AccountObservation, AccountProbe, DiscoveredPullRequest, Discovery, GitHubApiAdapter,

@@ -6,8 +6,9 @@ use chrono::DateTime;
 use passuff_config::{CoreConfig, Involvement};
 
 use crate::domain::{
-    ActivityRecord, CiState, CoreError, MergeResult, MergeState, MergeStrategy, PendingAction,
-    PrState, PullRequestKey, PullRequestStack, ReviewDecision, WatchedPullRequest, WatcherState,
+    ActivityRecord, BranchUpdateResult, CiState, CoreError, MergeResult, MergeState, MergeStrategy,
+    PendingAction, PrState, PullRequestKey, PullRequestStack, ReviewDecision, WatchedPullRequest,
+    WatcherState,
 };
 use crate::state::SnapshotStore;
 
@@ -43,6 +44,7 @@ pub struct PullRequestView {
     pub default_acting_account: Option<String>,
     pub pending_action: Option<PendingAction>,
     pub merge_result: Option<MergeResult>,
+    pub branch_update_result: Option<BranchUpdateResult>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -184,6 +186,7 @@ impl Inbox {
                     default_acting_account,
                     pending_action: pr.pending_action.clone(),
                     merge_result: pr.merge_result.clone(),
+                    branch_update_result: pr.branch_update_result.clone(),
                 }
             })
             .collect();

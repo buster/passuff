@@ -2656,6 +2656,7 @@ mod tests {
             default_acting_account: None,
             pending_action: None,
             merge_result: None,
+            branch_update_result: None,
             stack: Some(PullRequestStack {
                 number,
                 size,
@@ -2689,6 +2690,7 @@ mod tests {
             default_acting_account: None,
             pending_action: None,
             merge_result: None,
+            branch_update_result: None,
             stack: None,
         }
     }

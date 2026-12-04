@@ -257,10 +257,36 @@ impl AllowedMergeMethods {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum BranchUpdateMethod {
+    Rebase,
+    MergeBase,
+}
+
+impl BranchUpdateMethod {
+    pub fn label(&self) -> &'static str {
+        match self {
+            BranchUpdateMethod::Rebase => "rebase",
+            BranchUpdateMethod::MergeBase => "merge base into branch",
+        }
+    }
+
+    pub fn graphql_method(&self) -> &'static str {
+        match self {
+            BranchUpdateMethod::Rebase => "REBASE",
+            BranchUpdateMethod::MergeBase => "MERGE",
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum PendingAction {
     Merge {
         strategy: MergeStrategy,
+        confirmed_head: String,
+    },
+    UpdateBranch {
+        method: BranchUpdateMethod,
         confirmed_head: String,
     },
 }
@@ -270,6 +296,13 @@ pub enum MergeResult {
     Merged,
     Enqueued,
     Pending { uuid: String },
+    Failed { reason: String },
+    Refused { reason: String },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum BranchUpdateResult {
+    Updated,
     Failed { reason: String },
     Refused { reason: String },
 }
@@ -340,6 +373,8 @@ pub struct CurrentObservation {
     #[serde(default)]
     pub merge_result: Option<MergeResult>,
     #[serde(default)]
+    pub branch_update_result: Option<BranchUpdateResult>,
+    #[serde(default)]
     pub own_merge: bool,
 }
 
@@ -377,6 +412,8 @@ pub struct WatchedPullRequest {
     pub pending_action: Option<PendingAction>,
     #[serde(default)]
     pub merge_result: Option<MergeResult>,
+    #[serde(default)]
+    pub branch_update_result: Option<BranchUpdateResult>,
     #[serde(default)]
     pub own_merge: bool,
 }
@@ -416,6 +453,7 @@ impl WatchedPullRequest {
             allowed_merge_methods: pr.allowed_merge_methods,
             pending_action: None,
             merge_result: None,
+            branch_update_result: None,
             own_merge: false,
             current: CurrentObservation {
                 seen_comment_ids: pr.comments.iter().map(|c| c.id.clone()).collect(),
@@ -432,6 +470,7 @@ impl WatchedPullRequest {
                 allowed_merge_methods: pr.allowed_merge_methods,
                 pending_action: None,
                 merge_result: None,
+                branch_update_result: None,
                 own_merge: false,
             },
         }

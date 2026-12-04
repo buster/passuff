@@ -262,6 +262,7 @@ pub fn classify(
                 previous.current.pending_action.clone()
             },
             merge_result: previous.current.merge_result.clone(),
+            branch_update_result: None,
             own_merge,
         },
     }
@@ -303,6 +304,7 @@ fn current_observation(current: &AuthoredPullRequest) -> CurrentObservation {
         allowed_merge_methods: current.allowed_merge_methods,
         pending_action: None,
         merge_result: None,
+        branch_update_result: None,
         own_merge: false,
     }
 }
