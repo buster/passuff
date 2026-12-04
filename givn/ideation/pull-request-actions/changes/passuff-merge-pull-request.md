@@ -1,6 +1,6 @@
 # Change seed: passuff-merge-pull-request
 
-Status: ready
+Status: proposed by passuff-merge-pull-request
 
 - Use-case IDs: merge-pull-request
 - Topic: pull-request-actions
