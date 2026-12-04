@@ -213,15 +213,15 @@ Design: `design.md`.
 
 ## Batch 11: Spec gap from the fourth rebuild
 
-- [ ] **Scenario: A merge as another writer does not notify any watching account**
+- [x] **Scenario: A merge as another writer does not notify any watching account**
   - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
   - Design constraints: the pending action and own-merge marker are recorded and settled on every account that watches the pull request, so a merge requested from one account's row suppresses the state-change notification on the other observations.
-  - [ ] COMMIT: <hash> -- Batch: fourth-rebuild-spec-gap
+  - [x] COMMIT: 3d0eb1c -- Batch: fourth-rebuild-spec-gap
 
-- [ ] **Fix: record and settle the pending action on every observation of the pull request**
+- [x] **Fix: record and settle the pending action on every observation of the pull request**
   - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
   - Design constraints: R6 and R9 apply to the pull request, not to the selected account; `record_pending` and `finish` iterate every account.
-  - [ ] COMMIT: <hash> -- Batch: fourth-rebuild-spec-gap
+  - [x] COMMIT: 3d0eb1c -- Batch: fourth-rebuild-spec-gap
 
 ## Batch 12: Fifth fresh rebuild
 
