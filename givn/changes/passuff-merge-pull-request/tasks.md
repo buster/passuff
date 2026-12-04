@@ -186,20 +186,20 @@ Design: `design.md`.
 
 ## Batch 9: Spec gaps from the third rebuild
 
-- [ ] **Scenario: A pending merge left by a previous run is reported unavailable**
+- [x] **Scenario: A pending merge left by a previous run is reported unavailable**
   - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
   - Design constraints: `reconcile_pending` settles every pending action at startup as `Failed "merge result unavailable"` and clears the pending action and the own-merge marker; a restart has no live poll to resume.
-  - [ ] COMMIT: <hash> -- Batch: third-rebuild-spec-gaps
+  - [x] COMMIT: 8cd8107 -- Batch: third-rebuild-spec-gaps
 
-- [ ] **Scenario: The merge checks the head observed by the watching account**
+- [x] **Scenario: The merge checks the head observed by the watching account**
   - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
   - Design constraints: `MergeRequest` carries the watching account and the acting account; the service reads the confirmed head and pending action from the watching account's observation and the write permission from the acting account's observations.
-  - [ ] COMMIT: <hash> -- Batch: third-rebuild-spec-gaps
+  - [x] COMMIT: 8cd8107 -- Batch: third-rebuild-spec-gaps
 
-- [ ] **Fixture and wiring: per-account observation head, restart startup, and the watching account**
+- [x] **Fixture and wiring: per-account observation head, restart startup, and the watching account**
   - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
   - Design constraints: the fixture patches one account's observed head; `run_tui_start` mirrors the binary startup reconciliation; the TUI confirmation carries the watching account; the persisted merge result is asserted.
-  - [ ] COMMIT: <hash> -- Batch: third-rebuild-spec-gaps
+  - [x] COMMIT: 8cd8107 -- Batch: third-rebuild-spec-gaps
 
 ## Batch 10: Fourth fresh rebuild
 
