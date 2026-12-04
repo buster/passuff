@@ -60,7 +60,7 @@ passuff-tui
 | Requirement | Needed for |
 |---|---|
 | Rust stable (`rust-toolchain.toml`) | Build and install |
-| GitHub token with `read:user` and repository read access | `github_pat` accounts |
+| GitHub token with `read:user` and repository read access; write access to merge | `github_pat` accounts |
 | `gh` 2.40 or newer | `gh_oauth` accounts |
 | D-Bus and `paplay`, `pw-play`, `aplay`, or `canberra-gtk-play` | Sound on Linux |
 | Notification Center and `afplay` | Notifications and sound on macOS |
@@ -94,9 +94,12 @@ observe and write the same state.
 | `↑` `↓`, `j` `k`, `PgUp` `PgDn`, `Home` `End` | Move in the focused pane |
 | `Enter` | Open the selected pull request or activity detail |
 | `x` | Ignore or unignore the selected pull request (watched pane) |
+| `m` | Merge the selected approved, clean pull request (write access required) |
 | `r` `a` | Mark the selected or visible activity read (activity pane) |
 | `h` `F1` | Show the full keymap for the focused pane |
 | `q` `Esc` | Quit, or close the open overlay |
+
+The merge confirmation opens with `m`; `s` cycles the allowed strategy, `y` confirms, and `n` or `Esc` cancels. A merge requested through the inbox is recorded read and does not notify.
 
 In a detail overlay, the movement keys scroll, `Enter` opens the pull request in
 a browser, and `Esc` or `q` closes. Stacked pull requests that GitHub reports as

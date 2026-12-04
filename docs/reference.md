@@ -86,7 +86,8 @@ that hits a server error or an unreachable endpoint 1, and a TUI quit 0.
 `--focus-set` accepts `authored`, `assigned`, `review-requested`, and
 `team-review-requested`, comma-separated. `--keys` accepts `tab`, `backtab`,
 `j`, `down`, `k`, `up`, `r`, `a`, `q`, `enter`, `esc`, `left`, `right`,
-`pageup`, `pagedown`, `home`, `end`, `x`, `comma`, and `space`.
+`pageup`, `pagedown`, `home`, `end`, `x`, `comma`, `space`, `m`, `y`, `n`, and
+`s`.
 
 ## TUI keymap
 
@@ -98,6 +99,7 @@ that hits a server error or an unreachable endpoint 1, and a TUI quit 0.
 | Any | `Home`, `End` | Jump to the first or last row |
 | Any | `q`, `Esc` | Quit |
 | Watched pane | `Enter` | Open the pull request detail |
+| Watched pane | `m` | Open the merge confirmation for an approved, clean pull request |
 | Watched pane | `x` | Ignore the selected pull request, or unignore an ignored row |
 | Watched pane | `←`, `→` | Show or hide ignored pull requests |
 | Watched pane | `s`, `S` | Cycle the sort order; reverse it |
@@ -134,6 +136,9 @@ that hits a server error or an unreachable endpoint 1, and a TUI quit 0.
 | Save prompt | `y` | Save view and notification settings to `ui.json` |
 | Save prompt | `n` | Discard the changes and quit |
 | Save prompt | `Esc`, `q` | Return to the inbox |
+| Merge confirmation | `s` | Cycle the allowed merge strategy |
+| Merge confirmation | `y` | Confirm the merge with the confirmed head |
+| Merge confirmation | `n`, `Esc`, `q` | Cancel the merge |
 
 The sort modes are updated, name, state, and age. Sort, filter, unread-only,
 ignored visibility, and notification toggles are saved to `ui.json` next to the
@@ -297,6 +302,23 @@ stdout are terminals; otherwise it exits 2 with a setup instruction.
   follows the account's remaining API allowance. Running `passuff` at the same
   time is redundant.
 
+## Pull request merge
+
+`m` on the watched pane opens the merge confirmation for a watched, visible,
+open pull request whose review decision is approved and whose merge state is
+clean. The confirmation names the acting account, the strategy, the confirmed
+head, and every open downstack member. `s` cycles the strategies the repository
+allows; squash and rebase are offered, merge commit is not, and a repository
+that allows neither keeps the browser fallback. `y` confirms with the confirmed
+head, and `n` or `Esc` cancels.
+
+The result is `merged`, `enqueued`, `pending`, `failed: <reason>`,
+`merge refused: <reason>`, or `merge unavailable: <reason>`. A pending
+asynchronous result is polled to a final result. A merge requested through the
+inbox is recorded read and does not notify; a merge performed outside passuff
+still notifies. The action never approves, comments, closes, edits, or bypasses
+branch protection.
+
 ## GitHub GraphQL contract
 
 `passuff` reads GitHub through one GraphQL endpoint per account: the account's
@@ -320,6 +342,9 @@ requests and no diagnostic.
 | `PassuffAuthored` | `check`, each `passuff` pass, and inbox reconciliation | the same `viewer.pullRequests` connection with the shared node selection | `data.viewer.pullRequests.nodes` |
 | `PassuffDiscovery` | every pass | three aliases, each a `search` with the shared node selection: `assigned`, `reviewRequested`, `teamReviewRequested` | `data.assigned.nodes`, `data.reviewRequested.nodes`, `data.teamReviewRequested.nodes` |
 | `PassuffObserve` | the open inbox, for changed open pull requests only | `query PassuffObserve($ids: [ID!]!) { nodes(ids: $ids) { ... on PullRequest { <shared node selection> } } }` with variables `{"ids": ["<node id>", ...]}` taken from the most recent probe or full node | `data.nodes` |
+| `mergePullRequest` | the confirmed merge | `mutation($pullRequestId: ID!, $mergeMethod: PullRequestMergeMethod!, $expectedHeadOid: GitObjectID) { mergePullRequest(input: {...}) { pullRequest { merged state } } }` | `data.mergePullRequest.pullRequest.merged`, `data.mergePullRequest.pullRequest.state`, and the `errors` array |
+
+A stacked merge uses `PUT {rest_base}/repos/{owner}/{repo}/pulls/{number}/merge-async` with `sha`, `merge_method`, and `merge_action: direct_merge`; a pending result polls `GET .../merge-async/{uuid}` until merged, enqueued, or failed. `rest_base` is the GraphQL URL with `/graphql` removed. The acceptance package answers the merge mutation on `POST /graphql` and the asynchronous routes on the same loopback server.
 
 Discovery qualifiers, one per alias, in this order:
 `is:open is:pr assignee:@me`, `is:open is:pr review-requested:@me`,
@@ -342,20 +367,28 @@ mergedAt
 closedAt
 url
 headRefOid
+reviewDecision
+mergeable
+mergeStateStatus
 author { login __typename }
 assignees(first: 10) { nodes { login } }
 statusCheckRollup { state }
 comments(first: 100) { nodes { id body createdAt author { login __typename } } }
 reviews(first: 100) { nodes { id body state submittedAt author { login __typename } } }
 reviewThreads(first: 50) { nodes { comments(first: 50) { nodes { id body createdAt author { login __typename } } } } }
-repository { name owner { login } }
+repository {
+  nameWithOwner
+  viewerPermission
+  mergeCommitAllowed
+  squashMergeAllowed
+  rebaseMergeAllowed
+}
 stack { number size baseRefName }
 stackEntry { position }
 ```
 
-The pull request key is `repository.owner.login`, `/`, `repository.name`, `#`,
-then `number`. Those two fields are the only accepted source. A response that
-carries `nameWithOwner` instead yields no key, and the node is dropped.
+The pull request key is `repository.nameWithOwner`, then `#`, then `number`.
+That field is the only accepted source; a node without it is dropped.
 
 `PassuffProbe` nodes carry only the fields listed in the table above. A probe
 node has no title, body, author, comments, reviews, assignees, `url`,
