@@ -15,97 +15,97 @@ Design: `design.md`.
 - [x] **Scenario: An approved, clean pull request offers merge**
   - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
   - Design constraints: add `MergeStrategy`, `ReviewDecision`, `MergeState`, and `AllowedMergeMethods`; fetch `reviewDecision`, `mergeable`, `mergeStateStatus`, `viewerPermission`, and repository merge settings; `PullRequestView` carries the fields; `TuiApp` opens the merge overlay on `m`; `y` returns `TuiAction::Merge`; the overlay shows `Merge acme/api#42`, `squash`, `rebase`, and `head <oid>`; the component interface is `PullRequestActions`.
-  - COMMIT: 3dce94b182c80cb8deb54e49ed30dfd44dd147f7 -- Batch: merge-availability
+  - [x] COMMIT: 3dce94b182c80cb8deb54e49ed30dfd44dd147f7 -- Batch: merge-availability
 
 - [x] **Scenario: A pull request without an approving review does not offer merge**
   - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
   - Design constraints: the status line renders `merge unavailable: review decision <decision>`; the overlay does not open.
-  - COMMIT: 3dce94b182c80cb8deb54e49ed30dfd44dd147f7 -- Batch: merge-availability
+  - [x] COMMIT: 3dce94b182c80cb8deb54e49ed30dfd44dd147f7 -- Batch: merge-availability
 
 - [x] **Scenario: A blocked merge state does not offer merge**
   - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
   - Design constraints: the status line renders `merge unavailable: merge state <state>`; the overlay does not open.
-  - COMMIT: 3dce94b182c80cb8deb54e49ed30dfd44dd147f7 -- Batch: merge-availability
+  - [x] COMMIT: 3dce94b182c80cb8deb54e49ed30dfd44dd147f7 -- Batch: merge-availability
 
 - [x] **Scenario Outline: The repository's allowed methods filter the merge strategies**
   - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
   - Design constraints: `AllowedMergeMethods` holds squash and rebase; the overlay lists only the allowed strategies; merge commit is not offered; `s` cycles the available strategies.
-  - COMMIT: 3dce94b182c80cb8deb54e49ed30dfd44dd147f7 -- Batch: merge-availability
+  - [x] COMMIT: 3dce94b182c80cb8deb54e49ed30dfd44dd147f7 -- Batch: merge-availability
 
 - [x] **Scenario: A repository that allows neither squash nor rebase does not offer merge**
   - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
   - Design constraints: the status line renders `merge unavailable: no allowed strategy`; the browser fallback stays.
-  - COMMIT: 3dce94b182c80cb8deb54e49ed30dfd44dd147f7 -- Batch: merge-availability
+  - [x] COMMIT: 3dce94b182c80cb8deb54e49ed30dfd44dd147f7 -- Batch: merge-availability
 
 - [x] **Scenario: A read-only watching account leaves the merge to another writer**
   - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
   - Design constraints: `viewerPermission` `WRITE`, `MAINTAIN`, and `ADMIN` are writers; `acting_accounts` collects writers from every account's observation; the watching account is the default only when it is a writer; the overlay shows `acting account: work`.
-  - COMMIT: 3dce94b182c80cb8deb54e49ed30dfd44dd147f7 -- Batch: merge-availability
+  - [x] COMMIT: 3dce94b182c80cb8deb54e49ed30dfd44dd147f7 -- Batch: merge-availability
 
 - [x] **Scenario: A read-only account with no writer leaves merge unavailable**
   - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
   - Design constraints: the status line renders `merge unavailable: no acting account`; no request is sent.
-  - COMMIT: 3dce94b182c80cb8deb54e49ed30dfd44dd147f7 -- Batch: merge-availability
+  - [x] COMMIT: 3dce94b182c80cb8deb54e49ed30dfd44dd147f7 -- Batch: merge-availability
 
 - [x] **Scenario: A version-1 state loads with empty history (modified)**
   - Owning use case: `givn/specs/review-activity-inbox/usecase.md`.
   - Design constraints: the state schema moves to version 3; versions 1 and 2 migrate additively; the delta `@givn.modified` scenario replaces the permanent version-2 expectation.
-  - COMMIT: 3c40684 -- Batch: state-version-3
+  - [x] COMMIT: 3c40684 -- Batch: state-version-3
 
 ## Batch 2: Merge execution and result
 
 - [x] **Scenario: A changed head refuses the merge before the request**
   - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
   - Design constraints: `MergeConfirm` carries the confirmed head; `ActionService` compares it with the observed head; the status line renders `merge refused: head changed`; the gateway is not called.
-  - COMMIT: 5b9e5c9235f08dd9ec7bd3c637a678f93917ac0e -- Batch: merge-execution
+  - [x] COMMIT: 5b9e5c9235f08dd9ec7bd3c637a678f93917ac0e -- Batch: merge-execution
 
 - [x] **Scenario Outline: The merge result is reported**
   - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
   - Design constraints: `MergeResult` is `Merged`, `Enqueued`, `Pending`, `Failed`, or `Refused`; the status line renders `merged acme/api#42`, `enqueued acme/api#42`, `pending acme/api#42`, or `failed acme/api#42: <reason>`; the pending action clears on a final result.
-  - COMMIT: 5b9e5c9235f08dd9ec7bd3c637a678f93917ac0e -- Batch: merge-execution
+  - [x] COMMIT: 5b9e5c9235f08dd9ec7bd3c637a678f93917ac0e -- Batch: merge-execution
 
 - [x] **Scenario: A pending merge is polled to a final result**
   - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
   - Design constraints: a pending async result is polled with a bounded interval; the final result replaces the pending status; the fake gateway returns pending then merged.
-  - COMMIT: 5b9e5c9235f08dd9ec7bd3c637a678f93917ac0e -- Batch: merge-execution
+  - [x] COMMIT: 5b9e5c9235f08dd9ec7bd3c637a678f93917ac0e -- Batch: merge-execution
 
 - [x] **Scenario: A pending action blocks another merge**
   - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
   - Design constraints: `pending_action` is persisted before the request; the status line renders `merge unavailable: a merge is pending`; the overlay does not open.
-  - COMMIT: 5b9e5c9235f08dd9ec7bd3c637a678f93917ac0e -- Batch: merge-execution
+  - [x] COMMIT: 5b9e5c9235f08dd9ec7bd3c637a678f93917ac0e -- Batch: merge-execution
 
 ## Batch 3: Stacked merge
 
 - [x] **Scenario: A stacked merge names the downstack members**
   - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
   - Design constraints: the overlay lists the selected member and every open downstack member; the action service uses the asynchronous REST merge endpoint for a stacked pull request; the request carries the selected pull request; the status line reports the selected member and the result names the affected members.
-  - COMMIT: 83bcab69b9f21939184bef59d31875485bc2fbbd -- Batch: stacked-merge
+  - [x] COMMIT: 83bcab69b9f21939184bef59d31875485bc2fbbd -- Batch: stacked-merge
 
 ## Batch 4: Own-merge notification
 
 - [x] **Scenario: A merge requested through the inbox is recorded read and does not notify**
   - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
   - Design constraints: `ActionService` sets `own_merge = true` before the request; the classifier records the state change read and suppresses the notification; the marker clears when the state change is recorded; the activity summary is `Merged`.
-  - COMMIT: f4bbbe7fae5ca69d6fcb073a1690db6c308ca5e7 -- Batch: own-merge
+  - [x] COMMIT: f4bbbe7fae5ca69d6fcb073a1690db6c308ca5e7 -- Batch: own-merge
 
 - [x] **Scenario: A merge performed outside passuff still notifies**
   - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
   - Design constraints: a merge without `own_merge` follows the existing R8 state-change notification; the digest and transcript report it.
-  - COMMIT: f4bbbe7fae5ca69d6fcb073a1690db6c308ca5e7 -- Batch: own-merge
+  - [x] COMMIT: f4bbbe7fae5ca69d6fcb073a1690db6c308ca5e7 -- Batch: own-merge
 
 ## Batch 5: E2E
 
 - [x] **Scenario: Developer merges an approved pull request from the inbox**
   - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
   - Design constraints: the real `passuff-tui --snapshot --keys "tab,m,y"` against the loopback fake GitHub; the fake server answers the merge mutation or the REST merge request; the Then step asserts the TUI transcript `merged acme/api#42` and exit 0.
-  - COMMIT: 6f97f8125773451ec948ecf04f6b8f3d628a559a -- Batch: e2e-merge
+  - [x] COMMIT: 6f97f8125773451ec948ecf04f6b8f3d628a559a -- Batch: e2e-merge
 
 ## Rebuild batch
 
 - [x] **Rebuild start: commit the base and clean the action component.**
   - Design constraints: `Rebuild scope: component`, `Rebuild access: working-tree`, `Rebuild outcome: adopt`, `Rebuild execution: fresh context`; the boundary is `crates/passuff-core/src/action.rs`; the interface is `action_api.rs`; run `givn ise clean crates/passuff-core/src/action.rs` after committing the base revision.
-  - COMMIT: e1890b6 -- Batch: rebuild-base
+  - [x] COMMIT: e1890b6 -- Batch: rebuild-base
 
 - [x] **Rebuild verification: adopt the fresh rebuild.**
   - Design constraints: start the fresh subagent with the change id, the Specification paths (`givn/specs/merge-pull-request/usecase.md`, the delta feature, the retained `givn/specs/**`), the test commands (`./scripts/verify.sh` and `./scripts/verify.sh --e2e`), and the reference to `givn instructions ise`; run `givn ise check --since <base-revision>`; adopt the replacement.
-  - COMMIT: 746c0f9 -- Batch: rebuild-adopt
+  - [x] COMMIT: 746c0f9 -- Batch: rebuild-adopt
