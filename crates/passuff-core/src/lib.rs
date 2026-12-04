@@ -1,5 +1,6 @@
 //! UI-agnostic core for passuff.
 
+pub mod action;
 pub mod action_api;
 pub mod classifier;
 pub mod credential;
@@ -9,6 +10,7 @@ pub mod github;
 pub mod inbox;
 pub mod state;
 
+pub use action::ActionService;
 pub use action_api::{ActionError, MergeRequest, PullRequestActions};
 pub use classifier::{classify, Classification, ClassifiedEvent};
 pub use credential::{CredentialError, CredentialSource, GhLogin, SystemCredentialSource};

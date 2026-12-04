@@ -1,6 +1,6 @@
 #![allow(dead_code)]
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -13,19 +13,20 @@ use passuff::live::{next_delay, ObservationSession, ObservationUpdate};
 use passuff::scope::ScopeEditor;
 use passuff::sound::{RecordingSoundPlayer, SoundPlayer, UnavailableSoundPlayer};
 use passuff::transcript::activity_summary;
-use passuff::tui::{load_view, Pane, TuiAction, TuiApp};
+use passuff::tui::{load_view, merge_result_status, Pane, TuiAction, TuiApp};
 use passuff::{CliPorts, CliRuntime, StopAfter};
 use passuff_config::{
     AccountConfig, AppConfig, ConfigError, ConfigLoader, CoreConfig, CredentialSpec, EventToggles,
     NotificationsConfig, SoundFile,
 };
 use passuff_core::{
-    AccountObservation, AccountProbe, ActivityEvent, ActivityRecord, AllowedMergeMethods,
-    ApiAllowance, AuthoredPullRequest, CiResult, CiState, Comment, CredentialError,
-    CredentialSource, GhLogin, GitHubError, GitHubGateway, Inbox, JsonStateStore, MergeState,
-    MergeStrategy, PendingAction, PrState, ProbePullRequest, PullRequestKey, PullRequestStack,
-    RefreshReport, Review, ReviewComment, ReviewDecision, SnapshotStore, StateError,
-    SystemCredentialSource, WatchedPullRequest, WatcherState,
+    AccountObservation, AccountProbe, ActionService, ActivityEvent, ActivityRecord,
+    AllowedMergeMethods, ApiAllowance, AuthoredPullRequest, CiResult, CiState, Comment,
+    CredentialError, CredentialSource, GhLogin, GitHubError, GitHubGateway, GitHubWriteGateway,
+    Inbox, JsonStateStore, MergeResult, MergeState, MergeStrategy, PendingAction, PrState,
+    ProbePullRequest, PullRequestActions, PullRequestKey, PullRequestStack, RefreshReport, Review,
+    ReviewComment, ReviewDecision, SnapshotStore, StateError, SystemCredentialSource,
+    WatchedPullRequest, WatcherState,
 };
 use serde_json::Value;
 use tempfile::TempDir;
@@ -207,6 +208,7 @@ pub struct World {
     pub watcher_config_path: Option<PathBuf>,
     pub setup_original: Option<String>,
     pub setup_token_file: Option<PathBuf>,
+    pub write_gateway: FakeWriteGateway,
 }
 
 impl Default for World {
@@ -275,6 +277,7 @@ impl Default for World {
             watcher_config_path: None,
             setup_original: None,
             setup_token_file: None,
+            write_gateway: FakeWriteGateway::default(),
         }
     }
 }
@@ -1139,7 +1142,27 @@ if [ \"$1\" = \"auth\" ] && [ \"$2\" = \"token\" ]; then\n  shift 2\n  user=\"\"
                 return;
             }
             Ok(TuiAction::Merge(request)) => {
-                app.set_status(Some(format!("pending {}", request.key)));
+                let actions = ActionService::new(
+                    config.core.clone(),
+                    self.state_store(),
+                    Arc::new(self.write_gateway.clone()),
+                    self.credentials(false),
+                );
+                match actions
+                    .merge(
+                        &request.account,
+                        &request.key,
+                        request.strategy,
+                        &request.confirmed_head,
+                    )
+                    .await
+                {
+                    Ok(result) => app.set_status(Some(merge_result_status(&request.key, &result))),
+                    Err(error) => app.set_status(Some(format!("failed {}: {error}", request.key))),
+                }
+                app.reload(&inbox, &config.core)
+                    .await
+                    .expect("reload after merge");
                 self.last_transcript = app.snapshot();
             }
             Ok(TuiAction::ToggleIgnore(key)) => {
@@ -1354,6 +1377,14 @@ if [ \"$1\" = \"auth\" ] && [ \"$2\" = \"token\" ]; then\n  shift 2\n  user=\"\"
                 }
             }
         });
+    }
+
+    pub fn set_merge_results(&self, results: Vec<MergeResult>) {
+        self.write_gateway.set_results(results);
+    }
+
+    pub fn merge_requests(&self) -> Vec<MergeRecord> {
+        self.write_gateway.requests()
     }
 
     pub fn set_pending_merge(&mut self, key: &str) {
@@ -1853,6 +1884,93 @@ impl GitHubGateway for FakeGateway {
                 .collect(),
             allowance,
         })
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MergeRecord {
+    pub key: PullRequestKey,
+    pub node_id: String,
+    pub strategy: MergeStrategy,
+    pub expected_head: String,
+    pub stacked: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct FakeWriteGateway {
+    results: Arc<Mutex<VecDeque<MergeResult>>>,
+    pending: Arc<Mutex<Option<String>>>,
+    requests: Arc<Mutex<Vec<MergeRecord>>>,
+}
+
+impl Default for FakeWriteGateway {
+    fn default() -> Self {
+        Self {
+            results: Arc::new(Mutex::new(VecDeque::new())),
+            pending: Arc::new(Mutex::new(None)),
+            requests: Arc::new(Mutex::new(Vec::new())),
+        }
+    }
+}
+
+impl FakeWriteGateway {
+    pub fn set_results(&self, results: Vec<MergeResult>) {
+        *self.results.lock().expect("merge results") = results.into();
+        *self.pending.lock().expect("pending merge") = None;
+    }
+
+    pub fn requests(&self) -> Vec<MergeRecord> {
+        self.requests.lock().expect("merge requests").clone()
+    }
+
+    fn next_result(&self) -> MergeResult {
+        let mut results = self.results.lock().expect("merge results");
+        if let Some(result) = results.pop_front() {
+            if let MergeResult::Pending { uuid } = &result {
+                *self.pending.lock().expect("pending merge") = Some(uuid.clone());
+            }
+            result
+        } else if let Some(uuid) = self.pending.lock().expect("pending merge").clone() {
+            MergeResult::Pending { uuid }
+        } else {
+            MergeResult::Merged
+        }
+    }
+}
+
+#[async_trait]
+impl GitHubWriteGateway for FakeWriteGateway {
+    async fn merge(
+        &self,
+        _token: &str,
+        _graphql_url: &Url,
+        key: &PullRequestKey,
+        node_id: &str,
+        strategy: MergeStrategy,
+        expected_head: &str,
+        stacked: bool,
+    ) -> Result<MergeResult, GitHubError> {
+        self.requests
+            .lock()
+            .expect("merge requests")
+            .push(MergeRecord {
+                key: key.clone(),
+                node_id: node_id.to_string(),
+                strategy,
+                expected_head: expected_head.to_string(),
+                stacked,
+            });
+        Ok(self.next_result())
+    }
+
+    async fn poll_merge(
+        &self,
+        _token: &str,
+        _graphql_url: &Url,
+        _key: &PullRequestKey,
+        _uuid: &str,
+    ) -> Result<MergeResult, GitHubError> {
+        Ok(self.next_result())
     }
 }
 

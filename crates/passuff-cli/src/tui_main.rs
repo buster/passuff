@@ -14,10 +14,13 @@ use passuff::delivery::{build_delivery, mute_delivery, MutedDelivery, Notificati
 use passuff::live::{ObservationSession, ObservationUpdate};
 use passuff::scope::{ScopeEditor, ScopePicker};
 use passuff::sound::SystemSoundPlayer;
-use passuff::tui::{load_view, TuiAction, TuiApp, TuiPreferences};
+use passuff::tui::{load_view, merge_result_status, TuiAction, TuiApp, TuiPreferences};
 use passuff::{system_credentials, CliPorts, CliRuntime};
 use passuff_config::{AppConfig, ConfigLoader, WatchMode};
-use passuff_core::{GitHubApiAdapter, Inbox, JsonStateStore, SnapshotStore};
+use passuff_core::{
+    ActionService, CredentialSource, GitHubApiAdapter, GitHubWriteGateway, Inbox, JsonStateStore,
+    PullRequestActions, SnapshotStore,
+};
 use ratatui::backend::CrosstermBackend;
 use ratatui::Terminal;
 
@@ -58,6 +61,31 @@ struct Args {
     no_sound: bool,
 }
 
+struct ActionDeps {
+    store: Arc<dyn SnapshotStore>,
+    gateway: Arc<dyn GitHubWriteGateway>,
+    credentials: Arc<dyn CredentialSource>,
+}
+
+impl ActionDeps {
+    fn new(state_path: &Path) -> Self {
+        Self {
+            store: Arc::new(JsonStateStore::new(state_path.to_path_buf())),
+            gateway: Arc::new(GitHubApiAdapter::new()),
+            credentials: system_credentials(false),
+        }
+    }
+
+    fn service(&self, config: &AppConfig) -> ActionService {
+        ActionService::new(
+            config.core.clone(),
+            self.store.clone(),
+            self.gateway.clone(),
+            self.credentials.clone(),
+        )
+    }
+}
+
 #[tokio::main]
 async fn main() {
     let args = Args::parse();
@@ -79,6 +107,7 @@ async fn main() {
 
     let editor = ScopeEditor::new(config_path.clone());
     let state_store = JsonStateStore::new(state_path.clone());
+    let action_deps = ActionDeps::new(&state_path);
     if let Some(mode) = args.scope_mode.as_deref() {
         let mode = match mode {
             "all" => WatchMode::All,
@@ -241,6 +270,7 @@ async fn main() {
                         &mut active,
                         &editor,
                         &SystemBrowserOpener::default(),
+                        &action_deps,
                     )
                     .await
                     {
@@ -282,6 +312,7 @@ async fn main() {
         config,
         &editor,
         &state_store,
+        &action_deps,
         args.picker,
         runtime_for(
             &config_path,
@@ -378,6 +409,7 @@ async fn apply_action(
     config: &mut AppConfig,
     editor: &ScopeEditor,
     opener: &dyn BrowserOpener,
+    action_deps: &ActionDeps,
 ) -> Result<bool, String> {
     match action {
         TuiAction::Continue => Ok(false),
@@ -398,7 +430,27 @@ async fn apply_action(
             Ok(false)
         }
         TuiAction::Merge(request) => {
-            app.set_status(Some(format!("pending {}", request.key)));
+            let actions = action_deps.service(config);
+            match actions
+                .merge(
+                    &request.account,
+                    &request.key,
+                    request.strategy,
+                    &request.confirmed_head,
+                )
+                .await
+            {
+                Ok(result) => {
+                    app.set_status(Some(merge_result_status(&request.key, &result)));
+                    let view_config = display_config(config, app.show_ignored());
+                    app.reload(inbox, &view_config.core)
+                        .await
+                        .map_err(|error| format!("passuff: state error: {error}"))?;
+                }
+                Err(error) => {
+                    app.set_status(Some(format!("failed {}: {error}", request.key)));
+                }
+            }
             Ok(false)
         }
         TuiAction::ToggleIgnore(key) => {
@@ -480,6 +532,7 @@ async fn run_terminal(
     mut config: AppConfig,
     editor: &ScopeEditor,
     store: &JsonStateStore,
+    action_deps: &ActionDeps,
     start_picker: bool,
     runtime: CliRuntime,
     config_path: PathBuf,
@@ -572,6 +625,7 @@ async fn run_terminal(
                             &mut config,
                             editor,
                             &SystemBrowserOpener::default(),
+                            action_deps,
                         )
                         .await
                         {

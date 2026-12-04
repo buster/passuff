@@ -1,5 +1,5 @@
 use cucumber::{given, then, when};
-use passuff_core::{AllowedMergeMethods, MergeState, PullRequestStack, ReviewDecision};
+use passuff_core::{AllowedMergeMethods, MergeResult, MergeState, ReviewDecision};
 
 use crate::support::World;
 
@@ -66,31 +66,31 @@ async fn account_write(world: &mut World, label: String, ability: String, reposi
     world.set_viewer_permission(&label, &repository, permission);
 }
 
-#[given(
-    regex = r#"^GitHub reports stack (\d+) for "([^"]+)" at position (\d+) of (\d+) with base "([^"]+)"$"#
-)]
-async fn github_stack(
-    world: &mut World,
-    number: u64,
-    key: String,
-    position: u64,
-    size: u64,
-    base: String,
-) {
-    world.set_stack(
-        &key,
-        PullRequestStack {
-            number,
-            size,
-            position,
-            base,
+fn merge_result_value(name: &str) -> MergeResult {
+    match name {
+        "merged" => MergeResult::Merged,
+        "enqueued" => MergeResult::Enqueued,
+        "pending" => MergeResult::Pending {
+            uuid: "merge-uuid-1".to_string(),
         },
-    );
+        "failed" => MergeResult::Failed {
+            reason: "branch protection".to_string(),
+        },
+        other => panic!("unknown merge result {other}"),
+    }
 }
 
 #[given(regex = r#"^GitHub reports the merge as "([^"]+)"$"#)]
-async fn github_merge_result(_world: &mut World, _result: String) {
-    unimplemented!("merge result configured in the merge execution batch");
+async fn github_merge_result(world: &mut World, result: String) {
+    world.set_merge_results(vec![merge_result_value(&result)]);
+}
+
+#[given(regex = r#"^GitHub reports the merge as "([^"]+)" then "([^"]+)"$"#)]
+async fn github_merge_result_then(world: &mut World, first: String, second: String) {
+    world.set_merge_results(vec![
+        merge_result_value(&first),
+        merge_result_value(&second),
+    ]);
 }
 
 #[given(regex = r#"^a merge is pending on "([^"]+)"$"#)]
@@ -104,8 +104,8 @@ async fn opens_merge_action(world: &mut World, key: String) {
 }
 
 #[when(regex = r#"^the developer confirms the merge$"#)]
-async fn confirms_merge(_world: &mut World) {
-    unimplemented!("merge confirmation wired in the merge execution batch");
+async fn confirms_merge(world: &mut World) {
+    world.run_tui_press("y").await;
 }
 
 #[when(regex = r#"^the head of "([^"]+)" changes to "([^"]+)"$"#)]
@@ -119,11 +119,19 @@ async fn observes_merged(_world: &mut World) {
 }
 
 #[then(regex = r#"^the merge request names "([^"]+)"$"#)]
-async fn merge_request_names(_world: &mut World, _key: String) {
-    unimplemented!("merge request inspected in the merge execution batch");
+async fn merge_request_names(world: &mut World, key: String) {
+    let named = world
+        .merge_requests()
+        .iter()
+        .any(|request| request.key.to_string() == key);
+    assert!(named, "no merge request names {key}");
 }
 
 #[then(regex = r#"^the merge request was not sent$"#)]
-async fn merge_request_not_sent(_world: &mut World) {
-    unimplemented!("merge request inspected in the merge execution batch");
+async fn merge_request_not_sent(world: &mut World) {
+    assert!(
+        world.merge_requests().is_empty(),
+        "unexpected merge requests: {:?}",
+        world.merge_requests()
+    );
 }

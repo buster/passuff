@@ -774,6 +774,7 @@ struct GqlMergeData {
 
 #[derive(Debug, Deserialize)]
 struct GqlMergePayload {
+    #[serde(rename = "pullRequest")]
     pull_request: Option<GqlMergedPullRequest>,
 }
 
