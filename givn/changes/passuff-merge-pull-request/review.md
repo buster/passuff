@@ -4,6 +4,7 @@ Reviewer context: maki (agent, operator-directed)
 
 # Review: passuff-merge-pull-request
 
+PERSONAS: multi-account-developer
 README-IMPACT: updated - Prerequisites and Terminal inbox keymap
 
 ## Visual review
@@ -18,11 +19,24 @@ used for a terminal interface.
 
 ## Overlap dispositions
 
-split-or-keep: keep "A stacked merge names the downstack members"
+| Finding pair | Decision | Reason |
+|---|---|---|
+| "The focus cycles between watched pull requests and activity" vs "Developer merges an approved pull request from the inbox" | boundary | The merge scenario asserts a mutation and a result; the focus scenario is navigation. |
+| "A long pull request key keeps its number visible" vs "Developer merges an approved pull request from the inbox" | boundary | Different setup and different outcome. |
+| "The developer sorts the watched list" vs "Developer merges an approved pull request from the inbox" | boundary | Sorting is a read-model view; the merge scenario is an action. |
+| "The developer ignores and restores a pull request" vs "A read-only watching account leaves the merge to another writer" | boundary | Ignoring is a read-model view; the merge scenario is an acting-account rule. |
+| "The inbox reconciles open pull requests when the interval elapses" vs "A merge requested through the inbox is recorded read and does not notify" | boundary | Reconciliation is observation; the merge scenario is a notification exception. |
+| "A merged stack member remains in the group" vs "An approved, clean pull request offers merge" | boundary | The stack scenario asserts grouping; the merge scenario asserts the confirmation gate. |
+| "The activity keeps the stack label" vs "An approved, clean pull request offers merge" | boundary | Stack labels versus the merge gate. |
+| "A commit push stays silent" vs "A merge requested through the inbox is recorded read and does not notify" | boundary | A push is not activity; the own merge is a distinct read-record case. |
+| "A review on a merged pull request does not notify" vs "A merge requested through the inbox is recorded read and does not notify" | boundary | The merged-review rule is a different event path. |
+| "A standalone pull request shows no stack symbol" vs "A read-only account with no writer leaves merge unavailable" | boundary | Different presentations and outcomes. |
 
-The length is the stack setup; the scenario asserts the confirmation and result
-scope that the shorter stack scenarios do not. Splitting would duplicate the
-setup and lose the end-to-end assertion.
+## Split-or-keep
+
+| Scenario | Decision | Keep reason |
+|---|---|---|
+| A stacked merge names the downstack members | keep | The length is the stack setup; the scenario asserts the confirmation and result scope that the shorter stack scenarios do not. Splitting would duplicate the setup and lose the end-to-end assertion. |
 
 ## Implementation evidence check
 

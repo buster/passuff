@@ -1,6 +1,6 @@
 Review kind: self-review
 Author: maki (agent, operator-directed)
-Reviewer context: current context
+Reviewer context: maki (agent, operator-directed)
 
 # Design Review: passuff-merge-pull-request
 
