@@ -1379,6 +1379,24 @@ if [ \"$1\" = \"auth\" ] && [ \"$2\" = \"token\" ]; then\n  shift 2\n  user=\"\"
         });
     }
 
+    pub async fn observe_merged_pull_request(&mut self) {
+        let key = self
+            .merge_requests()
+            .last()
+            .map(|request| request.key.to_string());
+        if let Some(key) = key {
+            if let Some(pull_request) = self.pull_requests.get_mut(&key) {
+                pull_request.state = PrState::Merged;
+                pull_request.merged = true;
+                pull_request.merged_at = Some("2026-11-02T12:00:05Z".to_string());
+            }
+            if self.e2e {
+                self.e2e_set_state(&key, "merged").await;
+            }
+        }
+        self.run_check_internal().await;
+    }
+
     pub fn set_merge_results(&self, results: Vec<MergeResult>) {
         self.write_gateway.set_results(results);
     }

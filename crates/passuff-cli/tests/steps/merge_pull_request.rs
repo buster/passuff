@@ -114,8 +114,8 @@ async fn head_changes(world: &mut World, key: String, head: String) {
 }
 
 #[when(regex = r#"^the watcher observes the merged pull request$"#)]
-async fn observes_merged(_world: &mut World) {
-    unimplemented!("own-merge observation wired in the own-merge batch");
+async fn observes_merged(world: &mut World) {
+    world.observe_merged_pull_request().await;
 }
 
 #[then(regex = r#"^the merge request names "([^"]+)"$"#)]
