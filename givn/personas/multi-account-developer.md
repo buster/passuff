@@ -28,3 +28,6 @@ that needs attention.
 
 - 2026-11-03 — inbox-scope-and-stacks: adopted the frame; wants the watch scope
   edited from the inbox and stacked pull requests reviewed as one unit.
+- 2026-12-04: pull-request-actions adopted the frame; wants to merge approved
+  pull requests and bring behind branches up to date from the inbox, after a
+  confirmation, with the result visible in the inbox.
