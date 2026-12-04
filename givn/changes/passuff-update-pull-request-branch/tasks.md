@@ -103,10 +103,10 @@ Design: `design.md`.
 
 ## Batch 4: Documentation
 
-- [ ] **Documentation: glossary, domain model, arc42, README, and reference**
+- [x] **Documentation: glossary, domain model, arc42, README, and reference**
   - Owning use case: `givn/specs/update-pull-request-branch/usecase.md`.
   - Design constraints: `docs/glossary.md` gains `Branch update method` and `Branch update result`; `docs/domain-model.md` gains the branch update relationship and fields; `docs/arc42/*` and ADR-0008 record the second write operation; `README.md` and `docs/reference.md` document the `u` key, the overlay, and the result; the Mermaid diagram is rendered and inspected.
-  - [ ] COMMIT: <hash> -- Batch: branch-update-docs
+  - [x] COMMIT: 5efd72c949a9d145f67fabeddad8011f3ced33f9 -- Batch: branch-update-docs
 
 ## Rebuild batch
 
