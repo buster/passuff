@@ -37,6 +37,9 @@ used for a terminal interface.
 | Scenario | Decision | Keep reason |
 |---|---|---|
 | A stacked merge names the downstack members | keep | The length is the stack setup; the scenario asserts the confirmation and result scope that the shorter stack scenarios do not. Splitting would duplicate the setup and lose the end-to-end assertion. |
+| A writer account merges a pull request watched by another account | keep | The extra steps are the two-account setup; the scenario is the only proof that the acting account may differ from the watching account. |
+| A failed merge clears the pending action and a later external merge notifies | keep | The steps prove the failure cleanup and the later notification together; splitting would lose the regression. |
+| A write failure is reported as failed and does not suppress a later notification | keep | The steps prove the error mapping and the later notification together; splitting would lose the spec-gap regression. |
 
 ## Implementation evidence check
 
