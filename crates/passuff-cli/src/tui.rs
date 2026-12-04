@@ -4,8 +4,9 @@ use std::collections::BTreeMap;
 use crossterm::event::{KeyCode, KeyEvent};
 use passuff_config::{AppConfig, ConfigError, CoreConfig};
 use passuff_core::{
-    excerpt, ActivityEvent, ActivityRecord, CoreError, InboxService, InboxView, PrState,
-    PullRequestKey, PullRequestView,
+    excerpt, ActivityEvent, ActivityRecord, CoreError, InboxService, InboxView, MergeRequest,
+    MergeResult, MergeState, MergeStrategy, PrState, PullRequestKey, PullRequestView,
+    ReviewDecision,
 };
 use ratatui::backend::TestBackend;
 use ratatui::layout::{Alignment, Constraint, Layout, Rect};
@@ -51,6 +52,7 @@ pub enum TuiAction {
     ToggleIgnoredView,
     ToggleIgnore(PullRequestKey),
     ResetView,
+    Merge(MergeRequest),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -171,6 +173,16 @@ pub struct ActivityDetail {
     pub changes: Vec<ActivityRecord>,
     pub pull_request: Option<PullRequestView>,
     pub url: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MergeConfirm {
+    pub account: String,
+    pub key: PullRequestKey,
+    pub confirmed_head: String,
+    pub strategies: Vec<MergeStrategy>,
+    pub selected: usize,
+    pub members: Vec<PullRequestKey>,
 }
 
 #[derive(Debug)]
@@ -927,6 +939,72 @@ fn popup_hint() -> Line<'static> {
     ])
 }
 
+/// The reason the merge action is unavailable, or `None` when it can open.
+pub fn merge_unavailable(pull_request: &PullRequestView) -> Option<String> {
+    if pull_request.state != PrState::Open {
+        return Some(format!("pull request {}", state_label(&pull_request.state)));
+    }
+    if pull_request.pending_action.is_some() {
+        return Some("a merge is pending".to_string());
+    }
+    if pull_request.review_decision != ReviewDecision::Approved {
+        return Some(format!(
+            "review decision {}",
+            pull_request.review_decision.label()
+        ));
+    }
+    if pull_request.merge_state != MergeState::Clean {
+        return Some(format!("merge state {}", pull_request.merge_state.label()));
+    }
+    if pull_request.allowed_strategies.is_empty() {
+        return Some("no allowed strategy".to_string());
+    }
+    if pull_request.default_acting_account.is_none() {
+        return Some("no acting account".to_string());
+    }
+    None
+}
+
+fn merge_members(view: &InboxView, pull_request: &PullRequestView) -> Vec<PullRequestKey> {
+    let Some(stack) = pull_request.stack.as_ref() else {
+        return vec![pull_request.key.clone()];
+    };
+    let mut members: Vec<(u64, PullRequestKey)> = vec![(stack.position, pull_request.key.clone())];
+    for other in &view.pull_requests {
+        if other.account != pull_request.account || other.key == pull_request.key {
+            continue;
+        }
+        let Some(other_stack) = other.stack.as_ref() else {
+            continue;
+        };
+        if other_stack.number != stack.number
+            || !other
+                .key
+                .repository
+                .eq_ignore_ascii_case(&pull_request.key.repository)
+        {
+            continue;
+        }
+        if other_stack.position < stack.position && other.state == PrState::Open {
+            members.push((other_stack.position, other.key.clone()));
+        }
+    }
+    members.sort_by_key(|member| member.0);
+    members.dedup_by(|left, right| left.1 == right.1);
+    members.into_iter().map(|(_, key)| key).collect()
+}
+
+/// The status line text for a merge result.
+pub fn merge_result_status(key: &PullRequestKey, result: &MergeResult) -> String {
+    match result {
+        MergeResult::Merged => format!("merged {key}"),
+        MergeResult::Enqueued => format!("enqueued {key}"),
+        MergeResult::Pending { .. } => format!("pending {key}"),
+        MergeResult::Failed { reason } => format!("failed {key}: {reason}"),
+        MergeResult::Refused { reason } => format!("merge refused: {reason}"),
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Pane {
     Watched,
@@ -953,6 +1031,7 @@ pub struct TuiApp {
     pr_detail: Option<PullRequestView>,
     show_ignored: bool,
     save_prompt: bool,
+    merge_confirm: Option<MergeConfirm>,
     viewport: StdCell<(u16, u16)>,
     popup_scroll: StdCell<u16>,
     pr_detail_scroll: StdCell<u16>,
@@ -983,6 +1062,7 @@ impl TuiApp {
             pr_detail: None,
             show_ignored: false,
             save_prompt: false,
+            merge_confirm: None,
             viewport: StdCell::new((0, 0)),
             popup_scroll: StdCell::new(0),
             pr_detail_scroll: StdCell::new(0),
@@ -1332,6 +1412,31 @@ impl TuiApp {
                 _ => Ok(TuiAction::Continue),
             };
         }
+        if self.merge_confirm.is_some() {
+            match key.code {
+                KeyCode::Char('s') => {
+                    let confirm = self.merge_confirm.as_mut().expect("merge confirmation");
+                    if !confirm.strategies.is_empty() {
+                        confirm.selected = (confirm.selected + 1) % confirm.strategies.len();
+                    }
+                }
+                KeyCode::Char('y') | KeyCode::Char('Y') => {
+                    let confirm = self.merge_confirm.take().expect("merge confirmation");
+                    let strategy = confirm.strategies[confirm.selected];
+                    return Ok(TuiAction::Merge(MergeRequest {
+                        account: confirm.account,
+                        key: confirm.key,
+                        strategy,
+                        confirmed_head: confirm.confirmed_head,
+                    }));
+                }
+                KeyCode::Char('n') | KeyCode::Char('N') | KeyCode::Esc | KeyCode::Char('q') => {
+                    self.merge_confirm = None;
+                }
+                _ => {}
+            }
+            return Ok(TuiAction::Continue);
+        }
         if let Some(selected) = self.settings {
             match key.code {
                 KeyCode::Esc | KeyCode::Char(',') | KeyCode::Char('q') => self.settings = None,
@@ -1528,6 +1633,32 @@ impl TuiApp {
                 .selected_pull_request()
                 .map(|pull_request| TuiAction::ToggleIgnore(pull_request.key.clone()))
                 .unwrap_or(TuiAction::Continue)),
+            KeyCode::Char('m') if self.focus == Pane::Watched => {
+                if let Some(pull_request) = self.selected_pull_request().cloned() {
+                    match merge_unavailable(&pull_request) {
+                        Some(reason) => {
+                            self.status = Some(format!("merge unavailable: {reason}"));
+                        }
+                        None => {
+                            let strategies = pull_request.allowed_strategies.clone();
+                            let members = merge_members(&self.view, &pull_request);
+                            self.status = None;
+                            self.merge_confirm = Some(MergeConfirm {
+                                account: pull_request
+                                    .default_acting_account
+                                    .clone()
+                                    .unwrap_or_default(),
+                                key: pull_request.key.clone(),
+                                confirmed_head: pull_request.head_oid.clone(),
+                                strategies,
+                                selected: 0,
+                                members,
+                            });
+                        }
+                    }
+                }
+                Ok(TuiAction::Continue)
+            }
             KeyCode::Char('s') if self.focus == Pane::Watched => {
                 self.sort = self.sort.next();
                 self.descending = self.sort.default_descending();
@@ -1702,6 +1833,7 @@ impl TuiApp {
                 ("Tab", "activity"),
                 ("↑↓", "move"),
                 ("enter", "detail"),
+                ("m", "merge"),
                 (
                     "x",
                     if selected_ignored {
@@ -2003,6 +2135,9 @@ impl TuiApp {
         if self.settings.is_some() {
             self.render_settings(frame);
         }
+        if self.merge_confirm.is_some() {
+            self.render_merge_confirm(frame);
+        }
         if self.save_prompt {
             let area = frame.area();
             let width = 54.min(area.width.saturating_sub(2)).max(20);
@@ -2026,6 +2161,96 @@ impl TuiApp {
                 rect,
             );
         }
+    }
+
+    fn render_merge_confirm(&self, frame: &mut Frame) {
+        let Some(confirm) = self.merge_confirm.as_ref() else {
+            return;
+        };
+        let area = frame.area();
+        let width = 66.min(area.width.saturating_sub(2)).max(30);
+        let height = (confirm.members.len() as u16 + 7).min(area.height.saturating_sub(2));
+        let rect = Rect::new(
+            area.width.saturating_sub(width) / 2,
+            area.height.saturating_sub(height) / 2,
+            width,
+            height,
+        );
+        let block = Block::bordered()
+            .title(Line::from(" Merge pull request ").style(theme::accent_bold()))
+            .border_style(theme::border());
+        let inner = block.inner(rect);
+        frame.render_widget(Clear, rect);
+        frame.render_widget(block, rect);
+        let strategy = confirm
+            .strategies
+            .get(confirm.selected)
+            .copied()
+            .unwrap_or(MergeStrategy::Squash);
+        let available = confirm
+            .strategies
+            .iter()
+            .map(|strategy| strategy.label())
+            .collect::<Vec<_>>()
+            .join(", ");
+        let mut lines = vec![
+            Line::from(vec![
+                Span::styled("Merge ", theme::bright()),
+                Span::styled(confirm.key.to_string(), theme::accent_bold()),
+            ]),
+            Line::from(vec![
+                Span::styled("acting account: ", theme::dim()),
+                Span::styled(confirm.account.clone(), theme::bright()),
+            ]),
+            Line::from(vec![
+                Span::styled("strategy: ", theme::dim()),
+                Span::styled(strategy.label(), theme::gold_bold()),
+            ]),
+            Line::from(vec![
+                Span::styled("available: ", theme::dim()),
+                Span::styled(available, theme::body()),
+            ]),
+            Line::from(vec![
+                Span::styled("head ", theme::dim()),
+                Span::styled(confirm.confirmed_head.clone(), theme::bright()),
+            ]),
+        ];
+        for member in &confirm.members {
+            let selected = member == &confirm.key;
+            lines.push(Line::from(vec![
+                Span::styled(if selected { "▸ " } else { "  " }, theme::gold_bold()),
+                Span::styled(
+                    member.to_string(),
+                    if selected {
+                        theme::gold()
+                    } else {
+                        theme::body()
+                    },
+                ),
+            ]));
+        }
+        let hint = Line::from(vec![
+            Span::styled("s", theme::key()),
+            Span::styled(" strategy   ", theme::dim()),
+            Span::styled("y", theme::key()),
+            Span::styled(" confirm   ", theme::dim()),
+            Span::styled("n", theme::key()),
+            Span::styled(" cancel", theme::dim()),
+        ]);
+        let content = Rect::new(
+            inner.x,
+            inner.y,
+            inner.width,
+            inner.height.saturating_sub(1),
+        );
+        let hint_area = Rect::new(
+            inner.x,
+            inner.y + inner.height.saturating_sub(1),
+            inner.width,
+            1,
+        );
+        frame.render_widget(Paragraph::new(lines), content);
+        frame.render_widget(Paragraph::new(hint), hint_area);
     }
 
     fn render_settings(&self, frame: &mut Frame) {
@@ -2387,6 +2612,7 @@ mod tests {
     fn stacked(key: &str, number: u64, size: u64, position: u64, base: &str) -> PullRequestView {
         PullRequestView {
             key: pr_key(key),
+            account: "personal".to_string(),
             state: PrState::Open,
             ci_state: CiState::Success,
             title: format!("Pull request {key}"),
@@ -2397,8 +2623,16 @@ mod tests {
             assignees: Vec::new(),
             is_draft: false,
             updated_at: "2026-11-02T11:00:00Z".to_string(),
+            head_oid: "abc123".to_string(),
             ignored: false,
             involvements: Vec::new(),
+            review_decision: ReviewDecision::default(),
+            merge_state: MergeState::default(),
+            allowed_strategies: Vec::new(),
+            acting_accounts: Vec::new(),
+            default_acting_account: None,
+            pending_action: None,
+            merge_result: None,
             stack: Some(PullRequestStack {
                 number,
                 size,
@@ -2411,6 +2645,7 @@ mod tests {
     fn standalone(key: &str) -> PullRequestView {
         PullRequestView {
             key: pr_key(key),
+            account: "personal".to_string(),
             state: PrState::Open,
             ci_state: CiState::Success,
             title: format!("Pull request {key}"),
@@ -2421,8 +2656,16 @@ mod tests {
             assignees: Vec::new(),
             is_draft: false,
             updated_at: "2026-11-02T11:00:00Z".to_string(),
+            head_oid: "abc123".to_string(),
             ignored: false,
             involvements: Vec::new(),
+            review_decision: ReviewDecision::default(),
+            merge_state: MergeState::default(),
+            allowed_strategies: Vec::new(),
+            acting_accounts: Vec::new(),
+            default_acting_account: None,
+            pending_action: None,
+            merge_result: None,
             stack: None,
         }
     }

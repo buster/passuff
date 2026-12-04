@@ -1,0 +1,10 @@
+version: 1
+addons:
+  arc42: true
+  communication_policy: true
+  coverage: true
+  domain_modeling: true
+  ise: true
+  outline: true
+  readme: true
+overrides: []

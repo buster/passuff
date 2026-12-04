@@ -191,10 +191,25 @@ standalone row. A GraphQL error naming the stack fields retries the account
 observation once without them. Grouping is a read-only terminal projection over
 `InboxView`; the CLI's flat inbox is unchanged.
 
+## Pull request write path
+
+The terminal inbox offers merge only for a watched, visible, open pull request
+whose observed review decision is approved and whose merge state is clean. The
+action service rechecks the observed values, the allowed squash or rebase
+strategy, the confirmed head, the pending action, and the acting account's
+write permission; it does not trust the UI state. The confirmation names the
+pull request, acting account, strategy, confirmed head, and any downstack
+members. The request carries the confirmed head, so a changed head is refused
+before GitHub is contacted. Standalone merges use the GraphQL merge mutation;
+stacks use the asynchronous REST merge endpoint and poll the result. A merge
+requested through the inbox is recorded read and does not notify; a merge
+performed elsewhere still notifies. The write path never approves, comments,
+closes, edits, or bypasses branch protection.
+
 ## Security
 
-The watcher performs read-only GraphQL requests with the minimum scopes needed
-for the configured accounts. State and config files are local; the state file
+The watcher performs GraphQL reads and the confirmed merge write with the
+minimum scopes needed for the configured accounts. State and config files are local; the state file
 is created with private Unix permissions. There is no inbound network surface,
 no telemetry, and no third-party notification service. Tokens are redacted from
 all logs and errors.

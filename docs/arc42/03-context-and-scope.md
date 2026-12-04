@@ -4,12 +4,13 @@
 
 passuff sits between the developer's GitHub accounts and the local desktop. It
 reads pull request activity from GitHub and turns eligible changes into
-notifications. It never writes to GitHub.
+notifications. It writes only the merge the developer confirms.
 
 ```mermaid
 flowchart LR
     developer["Developer"] -->|configures accounts and starts| passuff["passuff"]
     passuff -->|observes authored pull requests| github["GitHub"]
+    passuff -->|merge request for an approved pull request| github
     github -->|activity| passuff
     passuff -->|desktop notification| desktop["Desktop notification surface"]
     passuff -->|notification sound| audio["Audio player"]
@@ -18,7 +19,7 @@ flowchart LR
 | Partner / User | Input to system | Output from system |
 |---|---|---|
 | Developer | Account configuration, start/check command, interrupt | Grouped notification transcript, desktop notification, sound |
-| GitHub | Authored pull requests, comments, reviews, CI results, pull request state | Read-only GraphQL queries; no mutations |
+| GitHub | Authored pull requests, comments, reviews, CI results, pull request state | GraphQL queries; the confirmed merge mutation or asynchronous REST merge request; no other mutations |
 | Desktop notification surface | Accepted notification requests | Visible notification or a delivery error |
 | Audio player | Sound file path | Audible sound or a playback error |
 
@@ -26,7 +27,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    passuff -->|GraphQL over HTTPS| github["GitHub GraphQL API"]
+    passuff -->|GraphQL reads and the merge mutation; asynchronous REST merge| github["GitHub API"]
     passuff -->|D-Bus org.freedesktop.Notifications| desktop["Desktop notification service"]
     passuff -->|JSON lines when PASSUFF_NOTIFICATION_LOG is set| log["Notification log file"]
     passuff -->|process invocation| player["afplay / paplay / pw-play / aplay"]
@@ -49,8 +50,9 @@ flowchart LR
 | Interactive authentication | gh CLI browser login (`gh auth login --web`) | Outbound, interactive |
 | Terminal transcript | Standard output and standard error | Write |
 | GitHub stack metadata | GraphQL `stack` and `stackEntry` fields on authored pull requests | Read-only, preview-gated |
+| GitHub merge write | GraphQL `mergePullRequest` for standalone pull requests; REST `PUT /repos/{owner}/{repo}/pulls/{number}/merge-async` for stacks | Outbound, write |
 | Status, inbox, and read | Terminal output over the local configuration and state; no GitHub call | Read and write state |
-| Terminal inbox (open) | GitHub GraphQL change probe and, on a change, a check cycle; terminal rendering | Read-only GitHub, read and write state |
+| Terminal inbox (open) | GitHub GraphQL change probe and, on a change, a check cycle; the confirmed merge; terminal rendering | Read-only GitHub except the confirmed merge; read and write state |
 | Pull request in the browser | Platform opener (`xdg-open` on Linux, `open` on macOS) with the recorded pull request URL | Outbound |
 
 ## Scope boundaries
@@ -59,7 +61,7 @@ Inside: authored pull request observation, activity classification, grouping,
 stack membership recording, stacked inbox grouping, watch-scope editing,
 first-run setup, desktop delivery, sound, configuration, state, and the CLI.
 
-Outside: GitHub mutations, stack creation or modification, per-account watch
-scope, a full repository catalog, webhooks, a hosted service, review of code
-diffs, non-authored pull requests, remote push channels, Windows, and a
-graphical interface.
+Outside: GitHub mutations other than the confirmed merge; stack creation or
+modification; per-account watch scope; a full repository catalog; webhooks; a
+hosted service; review of code diffs; non-authored pull requests; remote push
+channels; Windows; and a graphical interface.

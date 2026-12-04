@@ -12,6 +12,7 @@ register is [`../09-architecture-decisions.md`](../09-architecture-decisions.md)
 | ADR-0005 | Migrate the persisted watch state to version 2 with an additive rewrite | accepted | 2026-11-02 | [ADR-0005](ADR-0005-state-version-2-migration.md) |
 | ADR-0006 | Represent the watch scope with an explicit all/selected mode | accepted | 2026-11-03 | [ADR-0006](ADR-0006-watch-scope-mode.md) |
 | ADR-0007 | Probe before observing and pace the inbox against the account allowance | accepted | 2026-11-03 | [ADR-0007](ADR-0007-probe-before-observing.md) |
+| ADR-0008 | Use a narrow write path with the channel GitHub supports per merge | accepted | 2026-12-04 | [ADR-0008](ADR-0008-pull-request-write-path.md) |
 
 Historical ADRs move to `docs/arc42/adr/archive/` with their ID and filename
 preserved; both indexes keep the link. The template is

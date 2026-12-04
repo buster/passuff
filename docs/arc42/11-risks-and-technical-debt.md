@@ -40,6 +40,10 @@
 | R-034 | The desktop digest body lists at most five pull requests, so the remaining pull requests appear only in the terminal transcript. | Low | Low | The title names the total activity and pull request count; the transcript lists every pull request and event. |
 | R-035 | Reported and fetch times share one list, so an approximate event can sort above a reported event that happened later. | Medium | Low | The `~` marker keeps an estimate visible as an estimate; the detail popup shows both times, and ordering uses the same effective time the row shows. |
 | R-036 | `team-review-requested-user:@me` may be unavailable on an older GitHub version, so team-requested pull requests stop being discovered. | Low | Medium | The search failure is logged at `warn`; the account is not failed, the other queries still run, and authored, assigned, and direct review requests keep working. |
+| R-037 | A write-capable token can act on repositories beyond the watch scope. | Low | High | The acting account is explicit in the confirmation, the request targets one watched pull request, the token is never persisted, and least-privilege tokens remain the operator choice. |
+| R-038 | A merge request can act on a stale head if the confirmation is not pinned. | Low | High | The confirmed head is carried in the request; the action service rechecks the observed head, and GitHub refuses a changed head. |
+| R-039 | An asynchronous merge result can be lost after the retention window or a restart. | Low | Medium | The pending action is persisted; the next observation reconciles the terminal state; the result is reported as pending or unavailable. |
+| R-040 | A stacked merge affects several pull requests at once. | Medium | Medium | The confirmation and result name the selected member and every open downstack member; the asynchronous merge is atomic. |
 
 ## Technical debt
 

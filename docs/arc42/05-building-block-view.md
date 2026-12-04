@@ -18,6 +18,9 @@ flowchart TB
         CredentialPort["CredentialSource port"]
         Credential["SystemCredentialSource"]
         Inbox["Inbox / InboxService"]
+        ActionPort["PullRequestActions port"]
+        Action["ActionService"]
+        WritePort["GitHubWriteGateway port"]
     end
 
     subgraph cliBoundary["passuff (binary)"]
@@ -50,6 +53,10 @@ flowchart TB
     Core --> CredentialPort
     CredentialPort --> Credential
     TUI -->|InboxService| Core
+    TUI -->|PullRequestActions| ActionPort
+    ActionPort --> Action
+    Action --> WritePort
+    WritePort --> GitHubAdapter
     TUI -->|LiveObservation| Session
     Session --> Core
 ```
@@ -61,6 +68,8 @@ flowchart TB
 | `PassuffCore` | Expose `with_ports`, `probe`, `refresh_targeted`, and `refresh_reconciliation`; compare a cheap change probe with the last successful cycle, select changed, new, transitioned, and short-lived targets, run the selected pass over all accounts, validate expected logins, and return notifications, account failures, and baselines. |
 | `ActivityClassifier` | Pure classification of comments, reviews, review comments, CI transitions, state transitions, short-lived PRs, and reopen resets. |
 | `GitHubGateway` / `GitHubApiAdapter` | Port and GraphQL adapter for the cheap change probe, the observation of selected node ids, and the assigned/review-requested discovery search, including GitHub-reported stack membership and the GraphQL allowance. |
+| `PullRequestActions` / `ActionService` | Validate a confirmed merge against the observed review decision, merge state, strategy, acting account, confirmed head, and pending action; record the pending action, result, and own-merge marker. |
+| `GitHubWriteGateway` | Merge a standalone pull request through the GraphQL mutation or a stacked pull request through the asynchronous REST merge endpoint; map the result. |
 | `PullRequestStack` | Value object carrying the stack number, size, position, and ultimate base on a watched pull request; absent means standalone. |
 | `WatchMode` / `WatchConfig` | Explicit all/selected scope; an empty selected set observes none. |
 | `ScopeEditor` | Edit the watch scope atomically and preserve unrelated configuration; the watcher derives catch-up from the previous scope and retained records. |
@@ -71,7 +80,7 @@ flowchart TB
 | `passuff` | First adapter: parse arguments, load config, loop, render the transcript, deliver desktop notifications and sound, handle signals and exit codes. Its `CliRuntime` is also the non-e2e Gherkin harness's entry point. |
 | `InboxService` / `Inbox` | Build the status and activity read model over the state store and mark activity read. |
 | `InboxCli` | Render `status`, `inbox`, and `read` from `InboxService`; no GitHub calls. |
-| `TuiApp` / `passuff-tui` | Render the inbox with ratatui, group stack members by repository and stack number and order them by position, cycle focus between watched PRs and activity, scroll the watched table, apply observation updates pushed by `ObservationSession`, open the scope picker, show an activity detail overlay, return an open intent for the pull request URL, handle keys, and mark records read; a blocking input thread feeds keys, and `--snapshot` prints one frame. |
+| `TuiApp` / `passuff-tui` | Render the inbox with ratatui, group stack members by repository and stack number and order them by position, cycle focus between watched PRs and activity, scroll the watched table, apply observation updates pushed by `ObservationSession`, open the scope picker, show an activity detail overlay, return an open intent for the pull request URL, open and confirm the merge action, show the result, handle keys, and mark records read; a blocking input thread feeds keys, and `--snapshot` prints one frame. |
 | `SystemBrowserOpener` | Launch the platform browser with a pull request URL; report a missing or failing opener as a status line. |
 | `ObservationSession` | Decide when to probe, when to run a targeted pass, and when the reconciliation interval has elapsed; deliver the cycle's notifications, keep the last view on failure, and hand updates to the terminal loop. |
 | `TranscriptRenderer` | Render notifications, the per-pass digest, status, inbox, account failures, fresh baselines, and empty cycles as terminal text. |
@@ -96,6 +105,21 @@ depending on any UI or delivery adapter.
 | Grouping | Create at most one notification per pull request per cycle. |
 | Persistence ordering | Write state before returning the report. |
 
+### ActionService
+
+**Responsibility:** Execute a confirmed merge without letting a stale or
+unauthorized request reach GitHub.
+
+**Contained elements:**
+
+| Element | Responsibility |
+|---|---|
+| Merge gate | Recheck the open state, approved review decision, clean merge state, allowed strategy, pending action, and confirmed head. |
+| Acting account | Require a configured account with write permission; leave the action unavailable otherwise. |
+| Pending action | Persist the request before the GitHub call and clear it on a final result. |
+| Result | Normalize standalone and stacked responses to merged, enqueued, pending, failed, or refused. |
+| Own-merge marker | Mark the merge requested through the inbox so the next state change is recorded read without a notification. |
+
 ### GitHubApiAdapter
 
 **Responsibility:** Fetch authored pull request observations for one account.
@@ -118,7 +142,7 @@ no-replay guarantee.
 
 | Element | Responsibility |
 |---|---|
-| Load | Missing file is empty state; version 1 migrates to version 2; corrupt or unknown-version files are quarantined. |
+| Load | Missing file is empty state; version 1 or 2 migrates to version 3; corrupt or unknown-version files are quarantined. |
 | Save | Write a temporary file in the same directory, flush, and rename. |
 | Permissions | Create the state directory and file with private Unix permissions. |
 | Versioning | Migrate version 1 additively; reject unknown versions rather than guessing. |
@@ -162,7 +186,7 @@ persisted state and mark activity read.
 | Element | Responsibility |
 |---|---|
 | `InboxService` | View configured accounts, watched pull requests, and activity; mark one or all records read. |
-| State version 2 | Bounded activity history (`ActivityRecord`) with a fetch time and an optional occurrence time, each watched pull request's involvement relations, and a monotonic record id counter. |
+| State version 3 | Bounded activity history (`ActivityRecord`) with a fetch time and an optional occurrence time, each watched pull request's involvement relations, the review decision, merge state, allowed strategies, acting accounts, pending action, merge result, and own-merge marker, and a monotonic record id counter. |
 | Watch scope | Global all/selected scope applied before observation and to the inbox/status read model; excluded records are hidden and retained in state. |
 
 ### CLI delivery

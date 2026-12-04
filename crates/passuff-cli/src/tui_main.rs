@@ -397,6 +397,10 @@ async fn apply_action(
                 .map_err(|error| format!("passuff: state error: {error}"))?;
             Ok(false)
         }
+        TuiAction::Merge(request) => {
+            app.set_status(Some(format!("pending {}", request.key)));
+            Ok(false)
+        }
         TuiAction::ToggleIgnore(key) => {
             let ignored = config.core.watch.ignores(&key.repository, key.number);
             let result = if ignored {

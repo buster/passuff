@@ -8,8 +8,9 @@ use url::Url;
 use passuff_config::Involvement;
 
 use crate::domain::{
-    AccountFailureKind, ApiAllowance, AuthoredPullRequest, CiResult, CiState, Comment, PrState,
-    ProbePullRequest, PullRequestKey, PullRequestStack, Review, ReviewComment,
+    AccountFailureKind, AllowedMergeMethods, ApiAllowance, AuthoredPullRequest, CiResult, CiState,
+    Comment, MergeResult, MergeState, MergeStrategy, PrState, ProbePullRequest, PullRequestKey,
+    PullRequestStack, Review, ReviewComment, ReviewDecision,
 };
 
 #[derive(Debug, Clone)]
@@ -89,6 +90,29 @@ pub trait GitHubGateway: Send + Sync {
     /// Query the authored pull requests and the GraphQL allowance without
     /// building observations.
     async fn probe(&self, token: &str, graphql_url: &Url) -> Result<AccountProbe, GitHubError>;
+}
+
+#[async_trait]
+pub trait GitHubWriteGateway: Send + Sync {
+    #[allow(clippy::too_many_arguments)]
+    async fn merge(
+        &self,
+        token: &str,
+        graphql_url: &Url,
+        key: &PullRequestKey,
+        node_id: &str,
+        strategy: MergeStrategy,
+        expected_head: &str,
+        stacked: bool,
+    ) -> Result<MergeResult, GitHubError>;
+
+    async fn poll_merge(
+        &self,
+        token: &str,
+        graphql_url: &Url,
+        key: &PullRequestKey,
+        uuid: &str,
+    ) -> Result<MergeResult, GitHubError>;
 }
 
 #[derive(Debug, Clone)]
@@ -493,6 +517,274 @@ impl GitHubApiAdapter {
     }
 }
 
+#[async_trait]
+impl GitHubWriteGateway for GitHubApiAdapter {
+    async fn merge(
+        &self,
+        token: &str,
+        graphql_url: &Url,
+        key: &PullRequestKey,
+        node_id: &str,
+        strategy: MergeStrategy,
+        expected_head: &str,
+        stacked: bool,
+    ) -> Result<MergeResult, GitHubError> {
+        if stacked {
+            self.merge_async(token, graphql_url, key, strategy, expected_head)
+                .await
+        } else {
+            self.merge_graphql(token, graphql_url, node_id, strategy, expected_head)
+                .await
+        }
+    }
+
+    async fn poll_merge(
+        &self,
+        token: &str,
+        graphql_url: &Url,
+        key: &PullRequestKey,
+        uuid: &str,
+    ) -> Result<MergeResult, GitHubError> {
+        let url = format!(
+            "{}/repos/{}/pulls/{}/merge-async/{uuid}",
+            rest_base(graphql_url),
+            key.repository,
+            key.number
+        );
+        let (status, body) = self
+            .request(token, reqwest::Method::GET, &url, None)
+            .await?;
+        match status {
+            status if status.is_success() => map_merge_success(status, &body),
+            StatusCode::CONFLICT => Ok(MergeResult::Pending {
+                uuid: response_uuid(&body).unwrap_or_else(|| uuid.to_string()),
+            }),
+            StatusCode::NOT_FOUND => Ok(MergeResult::Failed {
+                reason: "merge result unavailable".to_string(),
+            }),
+            status => Ok(MergeResult::Failed {
+                reason: failure_reason(&body, status),
+            }),
+        }
+    }
+}
+
+impl GitHubApiAdapter {
+    async fn merge_graphql(
+        &self,
+        token: &str,
+        graphql_url: &Url,
+        node_id: &str,
+        strategy: MergeStrategy,
+        expected_head: &str,
+    ) -> Result<MergeResult, GitHubError> {
+        let body = self
+            .post(
+                token,
+                graphql_url,
+                MERGE_MUTATION,
+                serde_json::json!({
+                    "pullRequestId": node_id,
+                    "mergeMethod": strategy.graphql_method(),
+                    "expectedHeadOid": expected_head,
+                }),
+            )
+            .await?;
+        let response: GqlMergeResponse = serde_json::from_str(&body)
+            .map_err(|error| GitHubError::Malformed(error.to_string()))?;
+        if let Some(errors) = response.errors.as_ref().filter(|errors| !errors.is_empty()) {
+            return Ok(MergeResult::Failed {
+                reason: errors
+                    .iter()
+                    .map(|error| error.message.clone())
+                    .collect::<Vec<_>>()
+                    .join("; "),
+            });
+        }
+        let pull_request = response
+            .data
+            .and_then(|data| data.merge_pull_request)
+            .and_then(|payload| payload.pull_request)
+            .ok_or_else(|| GitHubError::Malformed("missing merge payload".to_string()))?;
+        if pull_request.merged || pull_request.state.eq_ignore_ascii_case("MERGED") {
+            Ok(MergeResult::Merged)
+        } else {
+            Ok(MergeResult::Enqueued)
+        }
+    }
+
+    async fn merge_async(
+        &self,
+        token: &str,
+        graphql_url: &Url,
+        key: &PullRequestKey,
+        strategy: MergeStrategy,
+        expected_head: &str,
+    ) -> Result<MergeResult, GitHubError> {
+        let url = format!(
+            "{}/repos/{}/pulls/{}/merge-async",
+            rest_base(graphql_url),
+            key.repository,
+            key.number
+        );
+        let body = serde_json::json!({
+            "sha": expected_head,
+            "merge_method": strategy.label(),
+            "merge_action": "direct_merge",
+        });
+        let (status, body) = self
+            .request(token, reqwest::Method::PUT, &url, Some(body))
+            .await?;
+        match status {
+            status if status.is_success() => map_merge_success(status, &body),
+            StatusCode::CONFLICT => Ok(MergeResult::Pending {
+                uuid: response_uuid(&body).unwrap_or_default(),
+            }),
+            status => Ok(MergeResult::Failed {
+                reason: failure_reason(&body, status),
+            }),
+        }
+    }
+
+    async fn request(
+        &self,
+        token: &str,
+        method: reqwest::Method,
+        url: &str,
+        body: Option<serde_json::Value>,
+    ) -> Result<(StatusCode, String), GitHubError> {
+        let mut request = self.client.request(method, url).bearer_auth(token);
+        if let Some(body) = body {
+            request = request.json(&body);
+        }
+        let response = request.send().await.map_err(|error| {
+            if error.is_timeout() {
+                GitHubError::Timeout
+            } else {
+                GitHubError::Transport(error.to_string())
+            }
+        })?;
+        let status = response.status();
+        if status == StatusCode::UNAUTHORIZED {
+            return Err(GitHubError::Authentication);
+        }
+        if status == StatusCode::TOO_MANY_REQUESTS {
+            let reset_at = response
+                .headers()
+                .get("x-ratelimit-reset")
+                .and_then(|value| value.to_str().ok())
+                .unwrap_or("unknown")
+                .to_string();
+            return Err(GitHubError::RateLimited { reset_at });
+        }
+        let body = response
+            .text()
+            .await
+            .map_err(|error| GitHubError::Transport(error.to_string()))?;
+        Ok((status, body))
+    }
+}
+
+fn rest_base(graphql_url: &Url) -> String {
+    let base = graphql_url.as_str().trim_end_matches('/');
+    base.strip_suffix("/graphql").unwrap_or(base).to_string()
+}
+
+fn response_uuid(body: &str) -> Option<String> {
+    let value: serde_json::Value = serde_json::from_str(body).ok()?;
+    value
+        .get("uuid")
+        .or_else(|| value.get("id"))
+        .and_then(|value| value.as_str())
+        .map(str::to_string)
+}
+
+fn failure_reason(body: &str, status: StatusCode) -> String {
+    let message = serde_json::from_str::<serde_json::Value>(body)
+        .ok()
+        .and_then(|value| {
+            value
+                .get("message")
+                .and_then(|message| message.as_str())
+                .map(str::to_string)
+        })
+        .unwrap_or_else(|| body.trim().to_string());
+    if message.is_empty() {
+        format!("HTTP {status}")
+    } else {
+        message
+    }
+}
+
+fn map_merge_success(status: StatusCode, body: &str) -> Result<MergeResult, GitHubError> {
+    if status == StatusCode::ACCEPTED {
+        return Ok(MergeResult::Pending {
+            uuid: response_uuid(body).unwrap_or_default(),
+        });
+    }
+    let value: serde_json::Value = serde_json::from_str(body)
+        .map_err(|_| GitHubError::Malformed("malformed merge response".to_string()))?;
+    if value.get("merged").and_then(|merged| merged.as_bool()) == Some(true) {
+        return Ok(MergeResult::Merged);
+    }
+    if value
+        .get("state")
+        .and_then(|state| state.as_str())
+        .is_some_and(|state| state.eq_ignore_ascii_case("MERGED"))
+    {
+        return Ok(MergeResult::Merged);
+    }
+    if value
+        .get("status")
+        .and_then(|status| status.as_str())
+        .is_some_and(|status| {
+            status.eq_ignore_ascii_case("pending") || status.eq_ignore_ascii_case("queued")
+        })
+    {
+        return Ok(MergeResult::Pending {
+            uuid: response_uuid(body).unwrap_or_default(),
+        });
+    }
+    Ok(MergeResult::Enqueued)
+}
+
+const MERGE_MUTATION: &str = r#"
+mutation($pullRequestId: ID!, $mergeMethod: PullRequestMergeMethod!, $expectedHeadOid: GitObjectID) {
+  mergePullRequest(input: {
+    pullRequestId: $pullRequestId
+    mergeMethod: $mergeMethod
+    expectedHeadOid: $expectedHeadOid
+  }) {
+    pullRequest { merged state }
+  }
+}
+"#;
+
+#[derive(Debug, Deserialize)]
+struct GqlMergeResponse {
+    data: Option<GqlMergeData>,
+    errors: Option<Vec<GqlError>>,
+}
+
+#[derive(Debug, Deserialize)]
+struct GqlMergeData {
+    #[serde(rename = "mergePullRequest")]
+    merge_pull_request: Option<GqlMergePayload>,
+}
+
+#[derive(Debug, Deserialize)]
+struct GqlMergePayload {
+    pull_request: Option<GqlMergedPullRequest>,
+}
+
+#[derive(Debug, Deserialize)]
+struct GqlMergedPullRequest {
+    #[serde(default)]
+    merged: bool,
+    #[serde(default)]
+    state: String,
+}
+
 fn mentions_stack(message: &str) -> bool {
     message.contains("stack") || message.contains("stackEntry")
 }
@@ -521,6 +813,21 @@ fn map_pr_state(state: &str, merged: bool) -> PrState {
 
 fn map_pull_request(node: GqlPr) -> AuthoredPullRequest {
     let state = map_pr_state(&node.state, node.merged);
+    let review_decision = ReviewDecision::from_github(node.review_decision.as_deref());
+    let merge_state = MergeState::from_github(
+        node.merge_state_status.as_deref(),
+        node.mergeable.as_deref(),
+    );
+    let viewer_permission = node
+        .repository
+        .viewer_permission
+        .clone()
+        .unwrap_or_default();
+    let _merge_commit_allowed = node.repository.merge_commit_allowed.unwrap_or(false);
+    let allowed_merge_methods = AllowedMergeMethods {
+        squash: node.repository.squash_merge_allowed.unwrap_or(false),
+        rebase: node.repository.rebase_merge_allowed.unwrap_or(false),
+    };
     let ci = node
         .commits
         .nodes
@@ -614,6 +921,10 @@ fn map_pull_request(node: GqlPr) -> AuthoredPullRequest {
             })
             .collect(),
         review_comments,
+        review_decision,
+        merge_state,
+        viewer_permission,
+        allowed_merge_methods,
     }
 }
 
@@ -687,7 +998,16 @@ query($ids: [ID!]!) {
       stack { number size baseRefName }
       stackEntry { position }
       author { login }
-      repository { nameWithOwner }
+      reviewDecision
+      mergeable
+      mergeStateStatus
+      repository {
+        nameWithOwner
+        viewerPermission
+        mergeCommitAllowed
+        squashMergeAllowed
+        rebaseMergeAllowed
+      }
       assignees(first: 20) { nodes { login } }
       labels(first: 20) { nodes { name } }
       milestone { title }
@@ -779,6 +1099,11 @@ struct GqlPr {
     stack: Option<GqlStack>,
     stack_entry: Option<GqlStackEntry>,
     author: Option<GqlActor>,
+    #[serde(rename = "reviewDecision")]
+    review_decision: Option<String>,
+    mergeable: Option<String>,
+    #[serde(rename = "mergeStateStatus")]
+    merge_state_status: Option<String>,
     repository: GqlRepo,
     #[serde(default)]
     assignees: GqlActors,
@@ -826,6 +1151,14 @@ struct GqlMilestone {
 struct GqlRepo {
     #[serde(rename = "nameWithOwner")]
     name_with_owner: String,
+    #[serde(default, rename = "viewerPermission")]
+    viewer_permission: Option<String>,
+    #[serde(default, rename = "mergeCommitAllowed")]
+    merge_commit_allowed: Option<bool>,
+    #[serde(default, rename = "squashMergeAllowed")]
+    squash_merge_allowed: Option<bool>,
+    #[serde(default, rename = "rebaseMergeAllowed")]
+    rebase_merge_allowed: Option<bool>,
 }
 
 #[derive(Debug, Deserialize)]

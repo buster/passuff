@@ -70,7 +70,7 @@ impl SnapshotStore for JsonStateStore {
             Ok(text) => text,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
                 return Ok(WatcherState {
-                    version: 2,
+                    version: 3,
                     accounts: Default::default(),
                     activity: Vec::new(),
                     next_activity_id: 0,
@@ -87,9 +87,9 @@ impl SnapshotStore for JsonStateStore {
 
         let parsed: Result<WatcherState, _> = serde_json::from_str(&text);
         match parsed {
-            Ok(mut state) if state.version == 1 || state.version == 2 => {
-                let migrate = state.version == 1;
-                state.version = 2;
+            Ok(mut state) if matches!(state.version, 1..=3) => {
+                let migrate = state.version < 3;
+                state.version = 3;
                 normalize_terminal_states(&mut state);
                 normalize_next_activity_id(&mut state);
                 if migrate {
@@ -101,7 +101,7 @@ impl SnapshotStore for JsonStateStore {
             Ok(_) | Err(_) => {
                 self.quarantine()?;
                 Ok(WatcherState {
-                    version: 2,
+                    version: 3,
                     accounts: Default::default(),
                     activity: Vec::new(),
                     next_activity_id: 0,
@@ -198,6 +198,10 @@ mod tests {
             comments: Vec::new(),
             reviews: Vec::new(),
             review_comments: Vec::new(),
+            review_decision: crate::domain::ReviewDecision::default(),
+            merge_state: crate::domain::MergeState::default(),
+            viewer_permission: String::new(),
+            allowed_merge_methods: crate::domain::AllowedMergeMethods::default(),
         }
     }
 
@@ -206,7 +210,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let store = JsonStateStore::new(dir.path().join("state.json"));
         let state = store.load().await.unwrap();
-        assert_eq!(state.version, 2);
+        assert_eq!(state.version, 3);
         assert!(state.accounts.is_empty());
     }
 
@@ -251,7 +255,7 @@ mod tests {
         let store = JsonStateStore::new(&path);
         fs::write(&path, r#"{"version": 999, "accounts": {}}"#).unwrap();
         let loaded = store.load().await.unwrap();
-        assert_eq!(loaded.version, 2);
+        assert_eq!(loaded.version, 3);
         assert!(loaded.accounts.is_empty());
         let quarantined = fs::read_dir(dir.path())
             .unwrap()
@@ -285,14 +289,14 @@ mod tests {
         std::fs::write(&path, serde_json::to_string(&state).unwrap()).unwrap();
         let store = JsonStateStore::new(&path);
         let loaded = store.load().await.unwrap();
-        assert_eq!(loaded.version, 2);
+        assert_eq!(loaded.version, 3);
         assert!(loaded.accounts["work"]
             .pull_requests
             .contains_key("acme/api#42"));
         assert!(loaded.activity.is_empty());
         let on_disk: serde_json::Value =
             serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
-        assert_eq!(on_disk["version"], 2);
+        assert_eq!(on_disk["version"], 3);
     }
 
     #[tokio::test]

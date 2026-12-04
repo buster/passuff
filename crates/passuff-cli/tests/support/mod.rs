@@ -13,17 +13,18 @@ use passuff::live::{next_delay, ObservationSession, ObservationUpdate};
 use passuff::scope::ScopeEditor;
 use passuff::sound::{RecordingSoundPlayer, SoundPlayer, UnavailableSoundPlayer};
 use passuff::transcript::activity_summary;
-use passuff::tui::{load_view, TuiAction, TuiApp};
+use passuff::tui::{load_view, Pane, TuiAction, TuiApp};
 use passuff::{CliPorts, CliRuntime, StopAfter};
 use passuff_config::{
     AccountConfig, AppConfig, ConfigError, ConfigLoader, CoreConfig, CredentialSpec, EventToggles,
     NotificationsConfig, SoundFile,
 };
 use passuff_core::{
-    AccountObservation, AccountProbe, ActivityEvent, ActivityRecord, ApiAllowance,
-    AuthoredPullRequest, CiResult, CiState, Comment, CredentialError, CredentialSource, GhLogin,
-    GitHubError, GitHubGateway, Inbox, JsonStateStore, PrState, ProbePullRequest, PullRequestKey,
-    PullRequestStack, RefreshReport, Review, ReviewComment, SnapshotStore, StateError,
+    AccountObservation, AccountProbe, ActivityEvent, ActivityRecord, AllowedMergeMethods,
+    ApiAllowance, AuthoredPullRequest, CiResult, CiState, Comment, CredentialError,
+    CredentialSource, GhLogin, GitHubError, GitHubGateway, Inbox, JsonStateStore, MergeState,
+    MergeStrategy, PendingAction, PrState, ProbePullRequest, PullRequestKey, PullRequestStack,
+    RefreshReport, Review, ReviewComment, ReviewDecision, SnapshotStore, StateError,
     SystemCredentialSource, WatchedPullRequest, WatcherState,
 };
 use serde_json::Value;
@@ -132,6 +133,10 @@ impl PullRequestFixture {
             comments: self.comments.clone(),
             reviews: self.reviews.clone(),
             review_comments: self.review_comments.clone(),
+            review_decision: ReviewDecision::default(),
+            merge_state: MergeState::default(),
+            viewer_permission: String::new(),
+            allowed_merge_methods: AllowedMergeMethods::default(),
         }
     }
 }
@@ -1089,6 +1094,9 @@ if [ \"$1\" = \"auth\" ] && [ \"$2\" = \"token\" ]; then\n  shift 2\n  user=\"\"
             "up" => crossterm::event::KeyCode::Up,
             "r" => crossterm::event::KeyCode::Char('r'),
             "a" => crossterm::event::KeyCode::Char('a'),
+            "m" => crossterm::event::KeyCode::Char('m'),
+            "y" => crossterm::event::KeyCode::Char('y'),
+            "n" => crossterm::event::KeyCode::Char('n'),
             "tab" => crossterm::event::KeyCode::Tab,
             "enter" => crossterm::event::KeyCode::Enter,
             "left" => crossterm::event::KeyCode::Left,
@@ -1129,6 +1137,10 @@ if [ \"$1\" = \"auth\" ] && [ \"$2\" = \"token\" ]; then\n  shift 2\n  user=\"\"
                 self.tui_app = Some(app);
                 self.reload_tui_with_view().await;
                 return;
+            }
+            Ok(TuiAction::Merge(request)) => {
+                app.set_status(Some(format!("pending {}", request.key)));
+                self.last_transcript = app.snapshot();
             }
             Ok(TuiAction::ToggleIgnore(key)) => {
                 let entry = key.to_string();
@@ -1221,6 +1233,142 @@ if [ \"$1\" = \"auth\" ] && [ \"$2\" = \"token\" ]; then\n  shift 2\n  user=\"\"
             .selected_pull_request()
             .map(|pull_request| pull_request.key.to_string());
         assert_eq!(actual.as_deref(), Some(key), "selected pull request");
+    }
+
+    pub fn selected_pull_request_key(&self) -> Option<String> {
+        self.tui_app
+            .as_ref()
+            .and_then(TuiApp::selected_pull_request)
+            .map(|pull_request| pull_request.key.to_string())
+    }
+
+    pub async fn open_merge_action(&mut self, key: &str) {
+        if self.tui_app.is_none() {
+            self.run_tui_snapshot().await;
+        }
+        if self.tui_app.as_ref().map(TuiApp::focus) == Some(Pane::Activity) {
+            self.run_tui_press("tab").await;
+        }
+        for _ in 0..100 {
+            if self.selected_pull_request_key().as_deref() == Some(key) {
+                break;
+            }
+            self.run_tui_press("j").await;
+        }
+        self.run_tui_press("m").await;
+    }
+
+    fn state_path_for_update(&self) -> Option<PathBuf> {
+        if self.e2e {
+            self.e2e_state_path.clone()
+        } else {
+            Some(self.state_path())
+        }
+    }
+
+    fn patch_state(&self, patch: impl FnOnce(&mut WatcherState)) {
+        let Some(path) = self.state_path_for_update() else {
+            return;
+        };
+        let Ok(text) = std::fs::read_to_string(&path) else {
+            return;
+        };
+        let Ok(mut state) = serde_json::from_str::<WatcherState>(&text) else {
+            return;
+        };
+        patch(&mut state);
+        if let Ok(text) = serde_json::to_string_pretty(&state) {
+            let _ = std::fs::write(path, text);
+        }
+    }
+
+    pub fn set_head(&mut self, key: &str, head: &str) {
+        if let Some(pull_request) = self.pull_requests.get_mut(key) {
+            pull_request.head_oid = head.to_string();
+        }
+        self.patch_state(|state| {
+            for account in state.accounts.values_mut() {
+                if let Some(pull_request) = account.pull_requests.get_mut(key) {
+                    pull_request.current.head_oid = head.to_string();
+                    pull_request.baseline.head_oid = head.to_string();
+                }
+            }
+        });
+    }
+
+    pub fn set_review_decision(&mut self, key: &str, decision: ReviewDecision) {
+        self.patch_state(|state| {
+            for account in state.accounts.values_mut() {
+                if let Some(pull_request) = account.pull_requests.get_mut(key) {
+                    pull_request.review_decision = decision;
+                    pull_request.current.review_decision = decision;
+                }
+            }
+        });
+    }
+
+    pub fn set_merge_state(&mut self, key: &str, merge_state: MergeState) {
+        self.patch_state(|state| {
+            for account in state.accounts.values_mut() {
+                if let Some(pull_request) = account.pull_requests.get_mut(key) {
+                    pull_request.merge_state = merge_state;
+                    pull_request.current.merge_state = merge_state;
+                }
+            }
+        });
+    }
+
+    pub fn set_allowed_merge_methods(&mut self, repository: &str, methods: AllowedMergeMethods) {
+        self.patch_state(|state| {
+            for account in state.accounts.values_mut() {
+                for pull_request in account.pull_requests.values_mut() {
+                    if pull_request.repository.eq_ignore_ascii_case(repository) {
+                        pull_request.allowed_merge_methods = methods;
+                        pull_request.current.allowed_merge_methods = methods;
+                    }
+                }
+            }
+        });
+    }
+
+    pub fn set_viewer_permission(&mut self, label: &str, repository: &str, permission: &str) {
+        self.patch_state(|state| {
+            if let Some(account) = state.accounts.get_mut(label) {
+                for pull_request in account.pull_requests.values_mut() {
+                    if pull_request.repository.eq_ignore_ascii_case(repository) {
+                        pull_request.current.viewer_permission = permission.to_string();
+                    }
+                }
+            }
+        });
+    }
+
+    pub fn set_stack(&mut self, key: &str, stack: PullRequestStack) {
+        if let Some(pull_request) = self.pull_requests.get_mut(key) {
+            pull_request.stack = Some(stack.clone());
+        }
+        self.patch_state(|state| {
+            for account in state.accounts.values_mut() {
+                if let Some(pull_request) = account.pull_requests.get_mut(key) {
+                    pull_request.stack = Some(stack.clone());
+                }
+            }
+        });
+    }
+
+    pub fn set_pending_merge(&mut self, key: &str) {
+        self.patch_state(|state| {
+            for account in state.accounts.values_mut() {
+                if let Some(pull_request) = account.pull_requests.get_mut(key) {
+                    let action = PendingAction::Merge {
+                        strategy: MergeStrategy::Squash,
+                        confirmed_head: pull_request.current.head_oid.clone(),
+                    };
+                    pull_request.pending_action = Some(action.clone());
+                    pull_request.current.pending_action = Some(action);
+                }
+            }
+        });
     }
 
     pub async fn press_many(&mut self, key: &str, count: usize) {

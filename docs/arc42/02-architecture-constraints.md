@@ -8,13 +8,14 @@
 | UI-agnostic core library | `passuff-core` must not depend on `clap`, `notify-rust`, `ratatui`, `crossterm`, terminal formatting, or delivery; the CLI is the first adapter. |
 | macOS and Linux only | The approved platform scope. Windows is explicitly out of scope. |
 | No inbound network surface, server, or webhook receiver | The watcher is self-contained and must run behind NAT without a public endpoint. |
-| GitHub GraphQL API over HTTPS | One typed query per account per cycle; no scraping. |
+| GitHub GraphQL and REST APIs over HTTPS | One typed read query per account per cycle; the confirmed merge uses the GraphQL merge mutation or the asynchronous REST merge endpoint; no scraping. |
+| GitHub write access is per account and per repository | The acting account is chosen from configured accounts that can write; a read-only account leaves the merge unavailable with a reason. The asynchronous merge endpoint is required for stacked pull requests. |
 | Desktop notification through the platform surface | The notification must appear in the operating system's notification centre. |
 | Sound through a system player, no audio library | Keeps the build free of ALSA or CoreAudio development dependencies. |
 | Local configuration and state files | No database, no hosted state, no external account service. |
 | The terminal UI may write the configuration file atomically | The watcher reloads the configuration before each cycle so a scope change applies without a restart. |
 | GitHub rate limit of 5,000 GraphQL points per hour per token | Observation must remain cheap; normally one query per account per cycle. |
-| GitHub stacked-PRs metadata is preview-gated and read-only | The inbox shows standalone rows where the preview is unavailable; a rejected stack query retries once without the stack fields, adding at most one retry of the account observation per account per cycle. |
+| GitHub stacked-PRs metadata is preview-gated | The inbox shows standalone rows where the preview is unavailable; a rejected stack query retries once without the stack fields, adding at most one retry of the account observation per account per cycle. |
 | Tokens from a gh session, environment variable, helper command, or permission-checked token file | Secrets must not be stored in configuration or state; token files must be private to the operator. |
 | Gherkin `.feature` files are the executable specification | The project's Givn workflow requires a Cucumber runner, not a parallel test suite. |
 | Coverage gate produces separate non-E2E and E2E Cobertura reports | The project has the coverage addon enabled and archive gates on it. |

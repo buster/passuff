@@ -135,6 +135,145 @@ pub struct PullRequestStack {
     pub base: String,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum MergeStrategy {
+    Squash,
+    Rebase,
+}
+
+impl MergeStrategy {
+    pub fn label(&self) -> &'static str {
+        match self {
+            MergeStrategy::Squash => "squash",
+            MergeStrategy::Rebase => "rebase",
+        }
+    }
+
+    pub fn graphql_method(&self) -> &'static str {
+        match self {
+            MergeStrategy::Squash => "SQUASH",
+            MergeStrategy::Rebase => "REBASE",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum ReviewDecision {
+    Approved,
+    ChangesRequested,
+    #[default]
+    ReviewRequired,
+}
+
+impl ReviewDecision {
+    pub fn from_github(value: Option<&str>) -> Self {
+        match value.unwrap_or_default().to_ascii_uppercase().as_str() {
+            "APPROVED" => ReviewDecision::Approved,
+            "CHANGES_REQUESTED" => ReviewDecision::ChangesRequested,
+            "REVIEW_REQUIRED" => ReviewDecision::ReviewRequired,
+            _ => ReviewDecision::ReviewRequired,
+        }
+    }
+
+    pub fn label(&self) -> &'static str {
+        match self {
+            ReviewDecision::Approved => "approved",
+            ReviewDecision::ChangesRequested => "changes requested",
+            ReviewDecision::ReviewRequired => "review required",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum MergeState {
+    Clean,
+    Blocked,
+    Behind,
+    Dirty,
+    Draft,
+    Unstable,
+    #[default]
+    Unknown,
+    HasHooks,
+}
+
+impl MergeState {
+    pub fn from_github(status: Option<&str>, mergeable: Option<&str>) -> Self {
+        match status.unwrap_or_default().to_ascii_uppercase().as_str() {
+            "CLEAN" => MergeState::Clean,
+            "BLOCKED" => MergeState::Blocked,
+            "BEHIND" => MergeState::Behind,
+            "DIRTY" => MergeState::Dirty,
+            "DRAFT" => MergeState::Draft,
+            "UNSTABLE" => MergeState::Unstable,
+            "HAS_HOOKS" => MergeState::HasHooks,
+            "UNKNOWN" => MergeState::Unknown,
+            _ => match mergeable.unwrap_or_default().to_ascii_uppercase().as_str() {
+                "CONFLICTING" => MergeState::Dirty,
+                _ => MergeState::Unknown,
+            },
+        }
+    }
+
+    pub fn label(&self) -> &'static str {
+        match self {
+            MergeState::Clean => "clean",
+            MergeState::Blocked => "blocked",
+            MergeState::Behind => "behind",
+            MergeState::Dirty => "dirty",
+            MergeState::Draft => "draft",
+            MergeState::Unstable => "unstable",
+            MergeState::Unknown => "unknown",
+            MergeState::HasHooks => "has hooks",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub struct AllowedMergeMethods {
+    #[serde(default)]
+    pub squash: bool,
+    #[serde(default)]
+    pub rebase: bool,
+}
+
+impl AllowedMergeMethods {
+    pub fn strategies(&self) -> Vec<MergeStrategy> {
+        let mut strategies = Vec::new();
+        if self.squash {
+            strategies.push(MergeStrategy::Squash);
+        }
+        if self.rebase {
+            strategies.push(MergeStrategy::Rebase);
+        }
+        strategies
+    }
+
+    pub fn allows(&self, strategy: MergeStrategy) -> bool {
+        match strategy {
+            MergeStrategy::Squash => self.squash,
+            MergeStrategy::Rebase => self.rebase,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum PendingAction {
+    Merge {
+        strategy: MergeStrategy,
+        confirmed_head: String,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum MergeResult {
+    Merged,
+    Enqueued,
+    Pending { uuid: String },
+    Failed { reason: String },
+    Refused { reason: String },
+}
+
 #[derive(Debug, Clone)]
 pub struct AuthoredPullRequest {
     pub key: PullRequestKey,
@@ -161,6 +300,10 @@ pub struct AuthoredPullRequest {
     pub comments: Vec<Comment>,
     pub reviews: Vec<Review>,
     pub review_comments: Vec<ReviewComment>,
+    pub review_decision: ReviewDecision,
+    pub merge_state: MergeState,
+    pub viewer_permission: String,
+    pub allowed_merge_methods: AllowedMergeMethods,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -184,6 +327,20 @@ pub struct CurrentObservation {
     pub ci_failed: bool,
     pub state: PrState,
     pub state_reported: bool,
+    #[serde(default)]
+    pub review_decision: ReviewDecision,
+    #[serde(default)]
+    pub merge_state: MergeState,
+    #[serde(default)]
+    pub viewer_permission: String,
+    #[serde(default)]
+    pub allowed_merge_methods: AllowedMergeMethods,
+    #[serde(default)]
+    pub pending_action: Option<PendingAction>,
+    #[serde(default)]
+    pub merge_result: Option<MergeResult>,
+    #[serde(default)]
+    pub own_merge: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -210,6 +367,18 @@ pub struct WatchedPullRequest {
     pub stack: Option<PullRequestStack>,
     #[serde(default)]
     pub involvements: Vec<Involvement>,
+    #[serde(default)]
+    pub review_decision: ReviewDecision,
+    #[serde(default)]
+    pub merge_state: MergeState,
+    #[serde(default)]
+    pub allowed_merge_methods: AllowedMergeMethods,
+    #[serde(default)]
+    pub pending_action: Option<PendingAction>,
+    #[serde(default)]
+    pub merge_result: Option<MergeResult>,
+    #[serde(default)]
+    pub own_merge: bool,
 }
 
 impl WatchedPullRequest {
@@ -242,6 +411,12 @@ impl WatchedPullRequest {
             },
             stack: pr.stack.clone(),
             involvements: Vec::new(),
+            review_decision: pr.review_decision,
+            merge_state: pr.merge_state,
+            allowed_merge_methods: pr.allowed_merge_methods,
+            pending_action: None,
+            merge_result: None,
+            own_merge: false,
             current: CurrentObservation {
                 seen_comment_ids: pr.comments.iter().map(|c| c.id.clone()).collect(),
                 seen_review_ids: pr.reviews.iter().map(|r| r.id.clone()).collect(),
@@ -251,6 +426,13 @@ impl WatchedPullRequest {
                 ci_failed: pr.ci.state.failed(),
                 state: pr.state.clone(),
                 state_reported: pr.state.is_terminal(),
+                review_decision: pr.review_decision,
+                merge_state: pr.merge_state,
+                viewer_permission: pr.viewer_permission.clone(),
+                allowed_merge_methods: pr.allowed_merge_methods,
+                pending_action: None,
+                merge_result: None,
+                own_merge: false,
             },
         }
     }

@@ -639,6 +639,10 @@ mod tests {
                     comments: Vec::new(),
                     reviews: Vec::new(),
                     review_comments: Vec::new(),
+                    review_decision: passuff_core::ReviewDecision::default(),
+                    merge_state: passuff_core::MergeState::default(),
+                    viewer_permission: String::new(),
+                    allowed_merge_methods: passuff_core::AllowedMergeMethods::default(),
                 }],
                 checked_at: "2026-11-03T09:00:00Z".to_string(),
             })

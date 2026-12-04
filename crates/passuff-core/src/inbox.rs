@@ -1,3 +1,4 @@
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use async_trait::async_trait;
@@ -5,8 +6,8 @@ use chrono::DateTime;
 use passuff_config::{CoreConfig, Involvement};
 
 use crate::domain::{
-    ActivityRecord, CiState, CoreError, PrState, PullRequestKey, PullRequestStack,
-    WatchedPullRequest, WatcherState,
+    ActivityRecord, CiState, CoreError, MergeResult, MergeState, MergeStrategy, PendingAction,
+    PrState, PullRequestKey, PullRequestStack, ReviewDecision, WatchedPullRequest, WatcherState,
 };
 use crate::state::SnapshotStore;
 
@@ -20,6 +21,7 @@ pub struct AccountView {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PullRequestView {
     pub key: PullRequestKey,
+    pub account: String,
     pub state: PrState,
     pub ci_state: CiState,
     pub title: String,
@@ -30,9 +32,17 @@ pub struct PullRequestView {
     pub assignees: Vec<String>,
     pub is_draft: bool,
     pub updated_at: String,
+    pub head_oid: String,
     pub stack: Option<PullRequestStack>,
     pub ignored: bool,
     pub involvements: Vec<Involvement>,
+    pub review_decision: ReviewDecision,
+    pub merge_state: MergeState,
+    pub allowed_strategies: Vec<MergeStrategy>,
+    pub acting_accounts: Vec<String>,
+    pub default_acting_account: Option<String>,
+    pub pending_action: Option<PendingAction>,
+    pub merge_result: Option<MergeResult>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -81,6 +91,13 @@ fn recorded_involvements(pr: &WatchedPullRequest, login: &str) -> Vec<Involvemen
     involvements
 }
 
+fn is_writer(permission: &str) -> bool {
+    matches!(
+        permission.to_ascii_uppercase().as_str(),
+        "WRITE" | "MAINTAIN" | "ADMIN"
+    )
+}
+
 fn record_time(record: &ActivityRecord) -> Option<DateTime<chrono::FixedOffset>> {
     DateTime::parse_from_rfc3339(effective_time(record))
         .ok()
@@ -109,19 +126,43 @@ impl Inbox {
                 }
             })
             .collect();
+        let mut writers: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+        for (label, account) in &state.accounts {
+            if !config.accounts.contains_key(label) {
+                continue;
+            }
+            for pull_request in account.pull_requests.values() {
+                if is_writer(&pull_request.current.viewer_permission) {
+                    writers
+                        .entry(pull_request.repository.to_ascii_lowercase())
+                        .or_default()
+                        .insert(label.clone());
+                }
+            }
+        }
         let mut pull_requests: Vec<PullRequestView> = state
             .accounts
-            .values()
-            .flat_map(|account| {
+            .iter()
+            .flat_map(|(label, account)| {
                 account
                     .pull_requests
                     .values()
-                    .map(move |pr| (pr, account.login.as_str()))
+                    .map(move |pr| (pr, label.as_str(), account.login.as_str()))
             })
-            .map(|(pr, login)| {
+            .map(|(pr, label, login)| {
                 let involvements = recorded_involvements(pr, login);
+                let acting_accounts: Vec<String> = writers
+                    .get(&pr.repository.to_ascii_lowercase())
+                    .map(|labels| labels.iter().cloned().collect())
+                    .unwrap_or_default();
+                let default_acting_account = acting_accounts
+                    .iter()
+                    .find(|acting| acting.as_str() == label)
+                    .cloned()
+                    .or_else(|| acting_accounts.first().cloned());
                 PullRequestView {
                     key: PullRequestKey::new(pr.repository.clone(), pr.number),
+                    account: label.to_string(),
                     state: pr.current.state.clone(),
                     ci_state: pr.current.ci_state.clone(),
                     title: pr.title.clone(),
@@ -132,9 +173,17 @@ impl Inbox {
                     assignees: pr.assignees.clone(),
                     is_draft: pr.is_draft,
                     updated_at: pr.updated_at.clone(),
+                    head_oid: pr.current.head_oid.clone(),
                     stack: pr.stack.clone(),
                     ignored: config.watch.ignores(&pr.repository, pr.number),
                     involvements,
+                    review_decision: pr.review_decision,
+                    merge_state: pr.merge_state,
+                    allowed_strategies: pr.allowed_merge_methods.strategies(),
+                    acting_accounts,
+                    default_acting_account,
+                    pending_action: pr.pending_action.clone(),
+                    merge_result: pr.merge_result.clone(),
                 }
             })
             .collect();
@@ -241,8 +290,8 @@ mod tests {
     use crate::domain::{AuthoredPullRequest, CiResult, CiState, Comment};
     use crate::state::JsonStateStore;
     use passuff_config::{AccountConfig, CredentialSpec, EventToggles, WatchConfig};
-    use std::collections::BTreeMap;
 
+    use std::collections::BTreeMap;
     use std::sync::Arc;
     use url::Url;
 
@@ -293,6 +342,10 @@ mod tests {
             comments: Vec::<Comment>::new(),
             reviews: Vec::new(),
             review_comments: Vec::new(),
+            review_decision: crate::domain::ReviewDecision::default(),
+            merge_state: crate::domain::MergeState::default(),
+            viewer_permission: String::new(),
+            allowed_merge_methods: crate::domain::AllowedMergeMethods::default(),
         }
     }
 

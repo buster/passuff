@@ -8,6 +8,8 @@ mod activity_inbox_tui_steps;
 mod e2e_steps;
 #[path = "steps/inbox_navigation.rs"]
 mod inbox_navigation_steps;
+#[path = "steps/merge_pull_request.rs"]
+mod merge_pull_request_steps;
 #[path = "steps/pr_activity_notification.rs"]
 mod regular_steps;
 #[path = "steps/setup.rs"]

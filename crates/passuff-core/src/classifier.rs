@@ -203,12 +203,11 @@ pub fn classify(
     }
 
     let mut state_reported = previous.current.state_reported;
-    if current.state == PrState::Open {
-        state_reported = false;
-    } else if !state_reported {
+    let own_merge_marker = previous.own_merge || previous.current.own_merge;
+    let own_merge = if current.state == PrState::Merged && own_merge_marker && !state_reported {
         state_reported = true;
         if toggles.state_changes {
-            events.push(ClassifiedEvent {
+            silent.push(ClassifiedEvent {
                 occurred_at: state_change_time(current),
                 event: ActivityEvent::StateChange {
                     state: current.state.clone(),
@@ -216,7 +215,25 @@ pub fn classify(
                 },
             });
         }
-    }
+        false
+    } else if current.state == PrState::Open {
+        state_reported = false;
+        own_merge_marker
+    } else {
+        if !state_reported {
+            state_reported = true;
+            if toggles.state_changes {
+                events.push(ClassifiedEvent {
+                    occurred_at: state_change_time(current),
+                    event: ActivityEvent::StateChange {
+                        state: current.state.clone(),
+                        actor: current.merged_by.clone(),
+                    },
+                });
+            }
+        }
+        false
+    };
 
     Classification {
         events,
@@ -235,6 +252,13 @@ pub fn classify(
             ci_failed,
             state: current.state.clone(),
             state_reported,
+            review_decision: current.review_decision,
+            merge_state: current.merge_state,
+            viewer_permission: current.viewer_permission.clone(),
+            allowed_merge_methods: current.allowed_merge_methods,
+            pending_action: previous.current.pending_action.clone(),
+            merge_result: previous.current.merge_result.clone(),
+            own_merge,
         },
     }
 }
@@ -269,6 +293,13 @@ fn current_observation(current: &AuthoredPullRequest) -> CurrentObservation {
         ci_failed: current.ci.state.failed(),
         state: current.state.clone(),
         state_reported: current.state.is_terminal(),
+        review_decision: current.review_decision,
+        merge_state: current.merge_state,
+        viewer_permission: current.viewer_permission.clone(),
+        allowed_merge_methods: current.allowed_merge_methods,
+        pending_action: None,
+        merge_result: None,
+        own_merge: false,
     }
 }
 
@@ -347,6 +378,10 @@ mod tests {
             comments: Vec::new(),
             reviews: Vec::new(),
             review_comments: Vec::new(),
+            review_decision: crate::domain::ReviewDecision::default(),
+            merge_state: crate::domain::MergeState::default(),
+            viewer_permission: String::new(),
+            allowed_merge_methods: crate::domain::AllowedMergeMethods::default(),
         }
     }
 

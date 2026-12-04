@@ -24,6 +24,7 @@ The essential requirements are:
 - Retain a bounded activity history and let the developer mark it read.
 - Provide a full-screen terminal UI over the same inbox for browsing and acknowledging activity.
 - Show stacked pull requests together with their stack position, size, base, and grouped activity.
+- Merge an approved, clean watched pull request from the terminal inbox with squash or rebase, including every open downstack member, and report the result.
 - Change the watch scope from the terminal inbox, hiding and restoring records and catching up silently on reselect.
 - Set up the first account and watch scope interactively when no configuration exists.
 - Navigate the watched pull requests and activity in the terminal inbox, with automatic refresh.

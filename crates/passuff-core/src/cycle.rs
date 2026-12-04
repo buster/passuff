@@ -380,6 +380,7 @@ impl PassuffCore {
                             WatchedPullRequest::from_baseline(&pull_request, checked_at.clone());
                         watched.involvements = involvements.clone();
                         watched.current = current;
+                        watched.own_merge = watched.current.own_merge;
                         if events.is_empty() {
                             report.baselines_recorded.push(key.clone());
                         }
@@ -399,7 +400,11 @@ impl PassuffCore {
                         watched.merged_by = pull_request.merged_by.clone();
                         watched.stack = pull_request.stack.clone();
                         watched.involvements = involvements.clone();
+                        watched.review_decision = pull_request.review_decision;
+                        watched.merge_state = pull_request.merge_state;
+                        watched.allowed_merge_methods = pull_request.allowed_merge_methods;
                         watched.current = current;
+                        watched.own_merge = watched.current.own_merge;
                         watched
                     }
                 };
@@ -881,6 +886,10 @@ mod tests {
             comments,
             reviews: Vec::new(),
             review_comments: Vec::new(),
+            review_decision: crate::domain::ReviewDecision::default(),
+            merge_state: crate::domain::MergeState::default(),
+            viewer_permission: String::new(),
+            allowed_merge_methods: crate::domain::AllowedMergeMethods::default(),
         }
     }
 

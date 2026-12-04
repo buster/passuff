@@ -15,6 +15,7 @@ title, status, date, and link; it does not contain ADR bodies.
 | ADR-0005 | Migrate the persisted watch state to version 2 with an additive rewrite | accepted | 2026-11-02 | [ADR-0005](adr/ADR-0005-state-version-2-migration.md) |
 | ADR-0006 | Represent the watch scope with an explicit all/selected mode | accepted | 2026-11-03 | [ADR-0006](adr/ADR-0006-watch-scope-mode.md) |
 | ADR-0007 | Probe before observing, target changed pull requests, and reconcile the open set | accepted; amended 2026-11-04 | 2026-11-03 | [ADR-0007](adr/ADR-0007-probe-before-observing.md) |
+| ADR-0008 | Use a narrow write path with the channel GitHub supports per merge | accepted | 2026-12-04 | [ADR-0008](adr/ADR-0008-pull-request-write-path.md) |
 
 ## Contract
 

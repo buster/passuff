@@ -1,0 +1,106 @@
+# Tasks: passuff-merge-pull-request
+
+Owning use case: `givn/specs/merge-pull-request/usecase.md`.
+Design: `design.md`.
+
+## Setup
+
+- [ ] **Setup: runner, strict mode, and step skeleton.**
+  - Design constraints: `./scripts/verify.sh` is the non-e2e command and `./scripts/verify.sh --e2e` is the e2e command; the runner is `crates/passuff-cli/tests/features_runner.rs` with `.fail_on_skipped()`; the new step file is `crates/passuff-cli/tests/steps/merge_pull_request.rs`, registered in `features_runner.rs`; a new step body starts as `unimplemented!()`.
+  - Proof: run `GIVN_FEATURES=givn/changes GIVN_SCENARIO="An approved, clean pull request offers merge" cargo test -p passuff --features test-support --test features_runner`, confirm non-zero, then leave the `@wip` scenario failing until its batch.
+  - End state: the skeleton compiles; the strict-mode proof is recorded in the commit body.
+
+## Batch 1: Merge availability and confirmation
+
+- [ ] **Scenario: An approved, clean pull request offers merge**
+  - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
+  - Design constraints: add `MergeStrategy`, `ReviewDecision`, `MergeState`, and `AllowedMergeMethods`; fetch `reviewDecision`, `mergeable`, `mergeStateStatus`, `viewerPermission`, and repository merge settings; `PullRequestView` carries the fields; `TuiApp` opens the merge overlay on `m`; `y` returns `TuiAction::Merge`; the overlay shows `Merge acme/api#42`, `squash`, `rebase`, and `head <oid>`; the component interface is `PullRequestActions`.
+  - COMMIT: <hash> -- Batch: merge-availability
+
+- [ ] **Scenario: A pull request without an approving review does not offer merge**
+  - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
+  - Design constraints: the status line renders `merge unavailable: review decision <decision>`; the overlay does not open.
+  - COMMIT: <hash> -- Batch: merge-availability
+
+- [ ] **Scenario: A blocked merge state does not offer merge**
+  - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
+  - Design constraints: the status line renders `merge unavailable: merge state <state>`; the overlay does not open.
+  - COMMIT: <hash> -- Batch: merge-availability
+
+- [ ] **Scenario Outline: The repository's allowed methods filter the merge strategies**
+  - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
+  - Design constraints: `AllowedMergeMethods` holds squash and rebase; the overlay lists only the allowed strategies; merge commit is not offered; `s` cycles the available strategies.
+  - COMMIT: <hash> -- Batch: merge-availability
+
+- [ ] **Scenario: A repository that allows neither squash nor rebase does not offer merge**
+  - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
+  - Design constraints: the status line renders `merge unavailable: no allowed strategy`; the browser fallback stays.
+  - COMMIT: <hash> -- Batch: merge-availability
+
+- [ ] **Scenario: A read-only watching account leaves the merge to another writer**
+  - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
+  - Design constraints: `viewerPermission` `WRITE`, `MAINTAIN`, and `ADMIN` are writers; `acting_accounts` collects writers from every account's observation; the watching account is the default only when it is a writer; the overlay shows `acting account: work`.
+  - COMMIT: <hash> -- Batch: merge-availability
+
+- [ ] **Scenario: A read-only account with no writer leaves merge unavailable**
+  - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
+  - Design constraints: the status line renders `merge unavailable: no acting account`; no request is sent.
+  - COMMIT: <hash> -- Batch: merge-availability
+
+## Batch 2: Merge execution and result
+
+- [ ] **Scenario: A changed head refuses the merge before the request**
+  - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
+  - Design constraints: `MergeConfirm` carries the confirmed head; `ActionService` compares it with the observed head; the status line renders `merge refused: head changed`; the gateway is not called.
+  - COMMIT: <hash> -- Batch: merge-execution
+
+- [ ] **Scenario Outline: The merge result is reported**
+  - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
+  - Design constraints: `MergeResult` is `Merged`, `Enqueued`, `Pending`, `Failed`, or `Refused`; the status line renders `merged acme/api#42`, `enqueued acme/api#42`, `pending acme/api#42`, or `failed acme/api#42: <reason>`; the pending action clears on a final result.
+  - COMMIT: <hash> -- Batch: merge-execution
+
+- [ ] **Scenario: A pending merge is polled to a final result**
+  - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
+  - Design constraints: a pending async result is polled with a bounded interval; the final result replaces the pending status; the fake gateway returns pending then merged.
+  - COMMIT: <hash> -- Batch: merge-execution
+
+- [ ] **Scenario: A pending action blocks another merge**
+  - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
+  - Design constraints: `pending_action` is persisted before the request; the status line renders `merge unavailable: a merge is pending`; the overlay does not open.
+  - COMMIT: <hash> -- Batch: merge-execution
+
+## Batch 3: Stacked merge
+
+- [ ] **Scenario: A stacked merge names the downstack members**
+  - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
+  - Design constraints: the overlay lists the selected member and every open downstack member; the action service uses the asynchronous REST merge endpoint for a stacked pull request; the request carries the selected pull request; the status line reports the selected member and the result names the affected members.
+  - COMMIT: <hash> -- Batch: stacked-merge
+
+## Batch 4: Own-merge notification
+
+- [ ] **Scenario: A merge requested through the inbox is recorded read and does not notify**
+  - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
+  - Design constraints: `ActionService` sets `own_merge = true` before the request; the classifier records the state change read and suppresses the notification; the marker clears when the state change is recorded; the activity summary is `Merged`.
+  - COMMIT: <hash> -- Batch: own-merge
+
+- [ ] **Scenario: A merge performed outside passuff still notifies**
+  - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
+  - Design constraints: a merge without `own_merge` follows the existing R8 state-change notification; the digest and transcript report it.
+  - COMMIT: <hash> -- Batch: own-merge
+
+## Batch 5: E2E
+
+- [ ] **Scenario: Developer merges an approved pull request from the inbox**
+  - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
+  - Design constraints: the real `passuff-tui --snapshot --keys "tab,m,y"` against the loopback fake GitHub; the fake server answers the merge mutation or the REST merge request; the Then step asserts the TUI transcript `merged acme/api#42` and exit 0.
+  - COMMIT: <hash> -- Batch: e2e-merge
+
+## Rebuild batch
+
+- [ ] **Rebuild start: commit the base and clean the action component.**
+  - Design constraints: `Rebuild scope: component`, `Rebuild access: working-tree`, `Rebuild outcome: adopt`, `Rebuild execution: fresh context`; the boundary is `crates/passuff-core/src/action.rs`; the interface is `action_api.rs`; run `givn ise clean crates/passuff-core/src/action.rs` after committing the base revision.
+  - COMMIT: <hash> -- Batch: rebuild-base
+
+- [ ] **Rebuild verification: adopt the fresh rebuild.**
+  - Design constraints: start the fresh subagent with the change id, the Specification paths (`givn/specs/merge-pull-request/usecase.md`, the delta feature, the retained `givn/specs/**`), the test commands (`./scripts/verify.sh` and `./scripts/verify.sh --e2e`), and the reference to `givn instructions ise`; run `givn ise check --since <base-revision>`; adopt the replacement.
+  - COMMIT: <hash> -- Batch: rebuild-adopt

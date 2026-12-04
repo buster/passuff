@@ -333,6 +333,29 @@ Enter.
 4. A save failure is a state error (exit 3).
 
 
+## Scenario: Merge an approved pull request
+
+**Trigger:** The developer presses `m` on an approved, clean watched pull
+request and confirms the acting account, strategy, and head.
+
+1. `InboxService` supplies the review decision, merge state, allowed
+   strategies, acting accounts, head, and stack members; `TuiApp` opens the
+   confirmation overlay.
+2. `y` returns a merge intent with the acting account, strategy, and confirmed
+   head.
+3. `ActionService` loads state, rechecks the approved and clean condition, the
+   strategy, the pending action, the observed head, and the write permission,
+   then saves the pending action and the own-merge marker.
+4. `GitHubWriteGateway` sends the GraphQL merge mutation for a standalone pull
+   request or the asynchronous REST merge request for a stack; a pending result
+   is polled with a bounded interval.
+5. The result is recorded, the pending action is cleared on a final result, the
+   inbox reloads, and the status line shows merged, enqueued, pending, failed,
+   or refused.
+6. The next check cycle observes the state change; the own-merge marker records
+   it read and suppresses the notification. A merge performed outside passuff
+   keeps the marker false and notifies.
+
 ## Scenario: Terminal inbox
 
 **Trigger:** The developer starts `passuff-tui`.
