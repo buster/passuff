@@ -13,12 +13,15 @@ async fn reports_stack(
     size: u64,
     base: String,
 ) {
-    world.pr_mut(&pull_request).stack = Some(passuff_core::PullRequestStack {
-        number,
-        size,
-        position,
-        base: base.clone(),
-    });
+    world.set_stack(
+        &pull_request,
+        passuff_core::PullRequestStack {
+            number,
+            size,
+            position,
+            base: base.clone(),
+        },
+    );
     if world.e2e {
         world
             .e2e_set_stack(&pull_request, number, position, size, &base)
