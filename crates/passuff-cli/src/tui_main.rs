@@ -247,6 +247,10 @@ async fn main() {
                 "home" => KeyCode::Home,
                 "end" => KeyCode::End,
                 "x" => KeyCode::Char('x'),
+                "m" => KeyCode::Char('m'),
+                "y" => KeyCode::Char('y'),
+                "n" => KeyCode::Char('n'),
+                "s" => KeyCode::Char('s'),
                 "comma" => KeyCode::Char(','),
                 "space" => KeyCode::Char(' '),
                 other => {

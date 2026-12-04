@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use serde_json::{json, Value};
-use wiremock::matchers::{method, path};
+use wiremock::matchers::{method, path, path_regex};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 use super::World;
@@ -17,12 +17,15 @@ struct E2eQueryResponder {
     probe: Value,
     nodes: Value,
     search: Value,
+    merge: Value,
 }
 
 impl wiremock::Respond for E2eQueryResponder {
     fn respond(&self, request: &wiremock::Request) -> ResponseTemplate {
         let body = String::from_utf8_lossy(&request.body);
-        let response = if body.contains("nodes(ids:") {
+        let response = if body.contains("mergePullRequest") {
+            self.merge.clone()
+        } else if body.contains("nodes(ids:") {
             self.nodes.clone()
         } else if body.contains("search(") {
             self.search.clone()
@@ -287,6 +290,13 @@ impl World {
         let search_body = json!({
             "data": { "search": { "nodes": [] } }
         });
+        let merge_body = json!({
+            "data": {
+                "mergePullRequest": {
+                    "pullRequest": { "merged": true, "state": "MERGED" }
+                }
+            }
+        });
         server.reset().await;
         Mock::given(method("POST"))
             .and(path("/graphql"))
@@ -294,7 +304,20 @@ impl World {
                 probe: probe_body,
                 nodes: nodes_body,
                 search: search_body,
+                merge: merge_body,
             })
+            .mount(server)
+            .await;
+        Mock::given(method("PUT"))
+            .and(path_regex(r"^/repos/[^/]+/[^/]+/pulls/\d+/merge-async$"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({ "merged": true })))
+            .mount(server)
+            .await;
+        Mock::given(method("GET"))
+            .and(path_regex(
+                r"^/repos/[^/]+/[^/]+/pulls/\d+/merge-async/[^/]+$",
+            ))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({ "merged": true })))
             .mount(server)
             .await;
     }
@@ -316,7 +339,16 @@ impl World {
             "updatedAt": "2026-11-02T11:00:00Z",
             "baseRefName": "main",
             "author": { "login": author },
-            "repository": { "nameWithOwner": parsed.repository },
+            "reviewDecision": "APPROVED",
+            "mergeable": "MERGEABLE",
+            "mergeStateStatus": "CLEAN",
+            "repository": {
+                "nameWithOwner": parsed.repository,
+                "viewerPermission": "WRITE",
+                "mergeCommitAllowed": true,
+                "squashMergeAllowed": true,
+                "rebaseMergeAllowed": true,
+            },
             "assignees": { "nodes": [] },
             "labels": { "nodes": [] },
             "milestone": Value::Null,
