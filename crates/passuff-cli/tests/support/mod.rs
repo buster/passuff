@@ -1160,7 +1160,7 @@ if [ \"$1\" = \"auth\" ] && [ \"$2\" = \"token\" ]; then\n  shift 2\n  user=\"\"
                 self.reload_tui_with_view().await;
                 return;
             }
-            Ok(TuiAction::Merge(request)) => {
+            Ok(TuiAction::Merge { request, members }) => {
                 let actions = ActionService::new(
                     config.core.clone(),
                     self.state_store(),
@@ -1171,7 +1171,9 @@ if [ \"$1\" = \"auth\" ] && [ \"$2\" = \"token\" ]; then\n  shift 2\n  user=\"\"
                 let outcome = actions.merge(&request).await;
                 self.merge_elapsed = Some(started.elapsed());
                 match outcome {
-                    Ok(result) => app.set_status(Some(merge_result_status(&request.key, &result))),
+                    Ok(result) => {
+                        app.set_status(Some(merge_result_status(&request.key, &result, &members)))
+                    }
                     Err(error) => app.set_status(Some(format!("failed {}: {error}", request.key))),
                 }
                 app.reload(&inbox, &config.core)
@@ -1363,6 +1365,16 @@ if [ \"$1\" = \"auth\" ] && [ \"$2\" = \"token\" ]; then\n  shift 2\n  user=\"\"
                 if let Some(pull_request) = account.pull_requests.get_mut(key) {
                     pull_request.merge_state = merge_state;
                     pull_request.current.merge_state = merge_state;
+                }
+            }
+        });
+    }
+
+    pub fn set_observed_state(&mut self, key: &str, observed: PrState) {
+        self.patch_state(|state| {
+            for account in state.accounts.values_mut() {
+                if let Some(pull_request) = account.pull_requests.get_mut(key) {
+                    pull_request.current.state = observed.clone();
                 }
             }
         });

@@ -52,7 +52,10 @@ pub enum TuiAction {
     ToggleIgnoredView,
     ToggleIgnore(PullRequestKey),
     ResetView,
-    Merge(MergeRequest),
+    Merge {
+        request: MergeRequest,
+        members: Vec<PullRequestKey>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -996,13 +999,27 @@ fn merge_members(view: &InboxView, pull_request: &PullRequestView) -> Vec<PullRe
 }
 
 /// The status line text for a merge result.
-pub fn merge_result_status(key: &PullRequestKey, result: &MergeResult) -> String {
-    match result {
+pub fn merge_result_status(
+    key: &PullRequestKey,
+    result: &MergeResult,
+    members: &[PullRequestKey],
+) -> String {
+    let status = match result {
         MergeResult::Merged => format!("merged {key}"),
         MergeResult::Enqueued => format!("enqueued {key}"),
         MergeResult::Pending { .. } => format!("pending {key}"),
         MergeResult::Failed { reason } => format!("failed {key}: {reason}"),
         MergeResult::Refused { reason } => format!("merge refused: {reason}"),
+    };
+    let downstack: Vec<String> = members
+        .iter()
+        .filter(|member| *member != key)
+        .map(ToString::to_string)
+        .collect();
+    if downstack.is_empty() {
+        status
+    } else {
+        format!("{status} (with {})", downstack.join(", "))
     }
 }
 
@@ -1424,13 +1441,16 @@ impl TuiApp {
                 KeyCode::Char('y') | KeyCode::Char('Y') => {
                     let confirm = self.merge_confirm.take().expect("merge confirmation");
                     let strategy = confirm.strategies[confirm.selected];
-                    return Ok(TuiAction::Merge(MergeRequest {
-                        watching_account: confirm.watching_account,
-                        acting_account: confirm.account,
-                        key: confirm.key,
-                        strategy,
-                        confirmed_head: confirm.confirmed_head,
-                    }));
+                    return Ok(TuiAction::Merge {
+                        request: MergeRequest {
+                            watching_account: confirm.watching_account,
+                            acting_account: confirm.account,
+                            key: confirm.key,
+                            strategy,
+                            confirmed_head: confirm.confirmed_head,
+                        },
+                        members: confirm.members,
+                    });
                 }
                 KeyCode::Char('n') | KeyCode::Char('N') | KeyCode::Esc | KeyCode::Char('q') => {
                     self.merge_confirm = None;

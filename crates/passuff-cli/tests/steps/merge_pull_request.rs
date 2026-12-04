@@ -1,5 +1,5 @@
 use cucumber::{given, then, when};
-use passuff_core::{AllowedMergeMethods, MergeResult, MergeState, ReviewDecision};
+use passuff_core::{AllowedMergeMethods, MergeResult, MergeState, PrState, ReviewDecision};
 
 use crate::support::World;
 
@@ -154,6 +154,21 @@ async fn merge_gateway_fails(world: &mut World, reason: String) {
 #[when(regex = r#"^a merge starts pending for "([^"]+)"$"#)]
 async fn merge_becomes_pending(world: &mut World, key: String) {
     world.set_pending_merge(&key);
+}
+
+#[when(regex = r#"^the review decision on "([^"]+)" changes to "([^"]+)"$"#)]
+async fn review_decision_changes(world: &mut World, key: String, value: String) {
+    world.set_review_decision(&key, review_decision(&value));
+}
+
+#[when(regex = r#"^the merge state on "([^"]+)" changes to "([^"]+)"$"#)]
+async fn merge_state_changes(world: &mut World, key: String, value: String) {
+    world.set_merge_state(&key, merge_state(&value));
+}
+
+#[when(regex = r#"^the pull request "([^"]+)" closes$"#)]
+async fn pull_request_closes(world: &mut World, key: String) {
+    world.set_observed_state(&key, PrState::Closed);
 }
 
 #[then(regex = r#"^the merge request used strategy "([^"]+)"$"#)]

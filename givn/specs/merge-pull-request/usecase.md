@@ -54,6 +54,7 @@ The developer confirms a merge on a watched pull request.
 - 2a. A pending action already exists on the pull request: passuff refuses the new request and shows the pending result; protects R6.
 - 2b. The confirmed head no longer matches the observed head: passuff refuses before the GitHub request and asks the developer to refresh and confirm again; protects R5.
 - 2c. The acting account loses write permission after the confirmation opens: passuff refuses with "no acting account", sends no request, and leaves no pending action; protects R3 and R11.
+- 2d. The pull request closes, loses approval, or stops being clean after the confirmation opens: passuff refuses with the state, sends no request, and leaves no pending action; protects R1.
 - 3a. GitHub refuses the merge because branch protection, a changed head, a disabled method, or missing permission blocks it: passuff records failed with the reason, clears the pending action, and refreshes; protects the minimal guarantee.
 - 3b. GitHub accepts an asynchronous merge: passuff records pending, polls the result, and reports merged, enqueued, or failed; protects R8.
 - 3c. The asynchronous result is still pending after five attempts one second apart, or a pending action is left by a previous run: passuff records the failed result "merge result unavailable", clears the pending action and the own-merge marker at startup, and reconciles from the next observation; protects R8, R12, and R13.
@@ -64,7 +65,7 @@ The developer confirms a merge on a watched pull request.
 
 ## Rules
 
-- R1: Merge is available only on a watched, visible, open pull request whose review decision is approved and whose merge state is clean.
+- R1: Merge is available only on a watched, visible, open pull request whose review decision is approved and whose merge state is clean. The action service rechecks the open state, the review decision, and the merge state from the watching account's observation before sending the request.
 - R2: The offered strategies are squash and rebase, filtered by the repository's allowed methods; merge commit is not offered; if neither squash nor rebase is allowed, merge is unavailable.
 - R3: The acting account is chosen from configured accounts that can write to the repository; the account that watches the pull request is preselected when it can write. The acting account may differ from the account that watches the pull request; the request uses the acting account's credential and the watched pull request's observation. The action service rechecks the acting account's write permission from the acting account's observations before sending the request.
 - R4: The developer confirms the pull request, acting account, strategy, and confirmed head; the request carries the confirmed head.
@@ -89,6 +90,7 @@ The developer confirms a merge on a watched pull request.
 - A push changes the head after the confirmation; the request fails, the inbox reports the changed head, and the developer refreshes and confirms again.
 - A repository allows only merge commits; merge is unavailable with the reason, and the browser opens the pull request.
 - A read-only acting account loses write access after the confirmation opens; the confirmation is refused with "no acting account" and no request is sent.
+- A required approval is dismissed after the overlay opens; the confirmation is refused with "review decision changes requested" and no request is sent.
 - A pending result outlives five one-second polls; the inbox records "merge result unavailable" and a later external merge notifies.
 - A merge is left pending when passuff stops; on the next start the pending action and own-merge marker clear, the merge result is "merge result unavailable", and the pull request can be merged again.
 - The personal and work accounts both watch `acme/api#42` with different observed heads; the developer merges the row the personal account sees as work, and the confirmed head comes from the personal observation.

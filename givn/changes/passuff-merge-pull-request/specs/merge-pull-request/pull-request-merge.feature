@@ -140,7 +140,7 @@ Feature: Pull request merge
     And  the TUI shows "acme/api#42"
     And  the TUI shows "acme/api#43"
     When  the developer confirms the merge
-    Then  the TUI reports "merged acme/api#43"
+    Then  the TUI reports "merged acme/api#43 (with acme/api#42)"
     And  the merge request names "acme/api#43"
     And  the merge request used the async channel
 
@@ -270,6 +270,51 @@ Feature: Pull request merge
     Then  the TUI reports "merge refused: a merge is pending"
     And  the merge request was not sent
     And  the pending action on "acme/api#42" is present
+
+  @givn.added @pull-request-merge
+  Scenario: A review decision that changes after the overlay opens refuses the merge
+    Given  a configured account "personal" with login "octo-personal"
+    And  an authored pull request "acme/api#42" by "octo-personal"
+    And  the watcher has already observed "acme/api#42"
+    And  the review decision on "acme/api#42" is "approved"
+    And  the merge state on "acme/api#42" is "clean"
+    And  the repository "acme/api" allows "squash" and "rebase"
+    And  the account "personal" can write to "acme/api"
+    When  the developer opens the merge action for "acme/api#42"
+    And  the review decision on "acme/api#42" changes to "changes requested"
+    And  the developer confirms the merge
+    Then  the TUI reports "merge refused: review decision changes requested"
+    And  the merge request was not sent
+
+  @givn.added @pull-request-merge
+  Scenario: A merge state that changes after the overlay opens refuses the merge
+    Given  a configured account "personal" with login "octo-personal"
+    And  an authored pull request "acme/api#42" by "octo-personal"
+    And  the watcher has already observed "acme/api#42"
+    And  the review decision on "acme/api#42" is "approved"
+    And  the merge state on "acme/api#42" is "clean"
+    And  the repository "acme/api" allows "squash" and "rebase"
+    And  the account "personal" can write to "acme/api"
+    When  the developer opens the merge action for "acme/api#42"
+    And  the merge state on "acme/api#42" changes to "blocked"
+    And  the developer confirms the merge
+    Then  the TUI reports "merge refused: merge state blocked"
+    And  the merge request was not sent
+
+  @givn.added @pull-request-merge
+  Scenario: A pull request that closes after the overlay opens refuses the merge
+    Given  a configured account "personal" with login "octo-personal"
+    And  an authored pull request "acme/api#42" by "octo-personal"
+    And  the watcher has already observed "acme/api#42"
+    And  the review decision on "acme/api#42" is "approved"
+    And  the merge state on "acme/api#42" is "clean"
+    And  the repository "acme/api" allows "squash" and "rebase"
+    And  the account "personal" can write to "acme/api"
+    When  the developer opens the merge action for "acme/api#42"
+    And  the pull request "acme/api#42" closes
+    And  the developer confirms the merge
+    Then  the TUI reports "merge refused: pull request closed"
+    And  the merge request was not sent
 
   @givn.added @pull-request-merge
   Scenario: A failed merge clears the pending action and a later external merge notifies

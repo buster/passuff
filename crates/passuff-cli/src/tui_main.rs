@@ -439,11 +439,11 @@ async fn apply_action(
                 .map_err(|error| format!("passuff: state error: {error}"))?;
             Ok(false)
         }
-        TuiAction::Merge(request) => {
+        TuiAction::Merge { request, members } => {
             let actions = action_deps.service(config);
             match actions.merge(&request).await {
                 Ok(result) => {
-                    app.set_status(Some(merge_result_status(&request.key, &result)));
+                    app.set_status(Some(merge_result_status(&request.key, &result, &members)));
                     let view_config = display_config(config, app.show_ignored());
                     app.reload(inbox, &view_config.core)
                         .await

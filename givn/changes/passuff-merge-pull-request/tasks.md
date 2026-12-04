@@ -225,10 +225,47 @@ Design: `design.md`.
 
 ## Batch 12: Fifth fresh rebuild
 
-- [ ] **Rebuild start: commit the corrected Specification and clean the action component**
+- [x] **Rebuild start: commit the corrected Specification and clean the action component**
   - Design constraints: the base is the Batch 11 task record; `givn ise clean crates/passuff-core/src/action.rs`; fresh context.
-  - [ ] COMMIT: <hash> -- Batch: fifth-rebuild-base
+  - [x] COMMIT: 2841d99 -- Batch: fifth-rebuild-base
 
-- [ ] **Rebuild verification: adopt the fifth fresh rebuild**
+- [x] **Rebuild verification: the fifth fresh rebuild was not adopted.**
+  - Design constraints: both scenario levels were green, but the confirmation gate dropped the open, review, and merge-state rechecks, and the stacked result named only the selected member; the gaps move to Batch 13 and the replacement waits for the sixth fresh rebuild.
+  - [x] COMMIT: 2841d99 -- Batch: fifth-rebuild-not-adopted
+
+## Batch 13: Spec gaps from the fifth rebuild
+
+- [ ] **Scenario: A review decision that changes after the overlay opens refuses the merge**
+  - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
+  - Design constraints: the service rechecks the watching account's review decision at confirmation; a change to changes requested refuses before the request.
+  - [ ] COMMIT: <hash> -- Batch: fifth-rebuild-spec-gaps
+
+- [ ] **Scenario: A merge state that changes after the overlay opens refuses the merge**
+  - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
+  - Design constraints: the service rechecks the watching account's merge state at confirmation; a change to blocked refuses before the request.
+  - [ ] COMMIT: <hash> -- Batch: fifth-rebuild-spec-gaps
+
+- [ ] **Scenario: A pull request that closes after the overlay opens refuses the merge**
+  - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
+  - Design constraints: the service rechecks the watching account's open state at confirmation; a closed pull request refuses before the request.
+  - [ ] COMMIT: <hash> -- Batch: fifth-rebuild-spec-gaps
+
+- [ ] **Assertion: the stacked result names the downstack member**
+  - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
+  - Design constraints: R7 requires the confirmation and result to name the selected member and the downstack members; the result status renders `merged <selected> (with <downstack>)`.
+  - [ ] COMMIT: <hash> -- Batch: fifth-rebuild-spec-gaps
+
+- [ ] **Fixture: observed state change and post-overlay review, merge-state, and close steps**
+  - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
+  - Design constraints: the fixture patches `current.state` without a check, and the step definitions change the persisted observation after the overlay opens.
+  - [ ] COMMIT: <hash> -- Batch: fifth-rebuild-spec-gaps
+
+## Batch 14: Sixth fresh rebuild
+
+- [ ] **Rebuild start: commit the corrected Specification and clean the action component**
+  - Design constraints: the base is the Batch 13 task record; `givn ise clean crates/passuff-core/src/action.rs`; fresh context.
+  - [ ] COMMIT: <hash> -- Batch: sixth-rebuild-base
+
+- [ ] **Rebuild verification: adopt the sixth fresh rebuild**
   - Design constraints: the fresh subagent receives the change id, the updated Specification paths, the test commands, and `givn instructions ise`; no deleted code or design notes; `givn ise check --since <base>`; both levels.
-  - [ ] COMMIT: <hash> -- Batch: fifth-rebuild-adopt
+  - [ ] COMMIT: <hash> -- Batch: sixth-rebuild-adopt
