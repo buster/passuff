@@ -181,8 +181,8 @@ GPL-3.0-or-later. See [LICENSE](LICENSE).
 
 Merged report: [coverage/cobertura-coverage.xml](coverage/cobertura-coverage.xml)
 
-Line coverage: 88% (7166/8140)
-Branch coverage: 46% (1249/2734)
+Line coverage: 88% (7334/8320)
+Branch coverage: 46% (1272/2772)
 
 Reproduce the result:
 
