@@ -1,27 +1,67 @@
 {
   "schema": 4,
   "change": "passuff-merge-pull-request",
-  "status": "pending",
-  "candidate_revision": null,
-  "tested_revision": null,
-  "test_levels": {},
-  "coverage": null,
-  "test_level_evidence": {},
-  "coverage_inputs": null,
-  "merge_completed": true,
-  "merged_deltas": [
-    "merge-pull-request/pull-request-merge.feature",
-    "review-activity-inbox/activity-inbox.feature"
-  ],
-  "merge_in_progress": null,
-  "merge_plan": [
-    "merge-pull-request/pull-request-merge.feature",
-    "review-activity-inbox/activity-inbox.feature"
-  ],
-  "merge_targets": {
-    "merge-pull-request/pull-request-merge.feature": "givn/specs/merge-pull-request/pull-request-merge.feature",
-    "review-activity-inbox/activity-inbox.feature": "givn/specs/review-activity-inbox/activity-inbox.feature"
+  "status": "proven",
+  "candidate_revision": "c78fb238d01ed845dc5091399598c0bb2354c8ce",
+  "tested_revision": "c78fb238d01ed845dc5091399598c0bb2354c8ce",
+  "test_levels": {
+    "e2e": {
+      "status": "passed",
+      "total": 19,
+      "passed": 19,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 8.794188956
+    },
+    "non_e2e": {
+      "status": "passed",
+      "total": 227,
+      "passed": 227,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 17.728587728
+    }
   },
-  "started_at_unix": 1796384482,
-  "finished_at_unix": null
+  "coverage": {
+    "status": "passed",
+    "line_covered": 7166,
+    "line_valid": 8140,
+    "line_percent": 88
+  },
+  "test_level_evidence": {
+    "e2e": {
+      "inputs": {
+        "revision": "c78fb238d01ed845dc5091399598c0bb2354c8ce",
+        "features_digest": "feee12c00f3fe3b12aaaed2f5786b75566c115fe51c5af940de8229cbf7ad5d6",
+        "command_digest": "35a094569ae36313ab870cd6093c367757767b4199936126ccb855e87e67532f",
+        "content_digest": "a29c032aa693c98f2a77e18c2b28cede1039eccae062c8a920006bf9ad52faee",
+        "test_level": "e2e"
+      },
+      "result_digest": "4fd666745b5be729f0dd003b1e78d9d7b06f0332535834831a95c905c72ed3d6"
+    },
+    "non_e2e": {
+      "inputs": {
+        "revision": "c78fb238d01ed845dc5091399598c0bb2354c8ce",
+        "features_digest": "feee12c00f3fe3b12aaaed2f5786b75566c115fe51c5af940de8229cbf7ad5d6",
+        "command_digest": "724a626ac8ced85e6ca8bda57e45670a8c47c13dff9aee9424b1504faaf5be78",
+        "content_digest": "a29c032aa693c98f2a77e18c2b28cede1039eccae062c8a920006bf9ad52faee",
+        "test_level": "non_e2e"
+      },
+      "result_digest": "b6b0553dc37442142dc08d06e7ddbb6b30c693946f189a4e54538321195123c9"
+    }
+  },
+  "coverage_inputs": {
+    "revision": "c78fb238d01ed845dc5091399598c0bb2354c8ce",
+    "features_digest": "feee12c00f3fe3b12aaaed2f5786b75566c115fe51c5af940de8229cbf7ad5d6",
+    "command_digest": "16b6296c6b3d3f329e8b035453b00bf9212254940aef50d3404ae7f509a74424",
+    "content_digest": "a29c032aa693c98f2a77e18c2b28cede1039eccae062c8a920006bf9ad52faee",
+    "test_level": "coverage"
+  },
+  "merge_completed": true,
+  "merged_deltas": [],
+  "merge_in_progress": null,
+  "merge_plan": [],
+  "merge_targets": {},
+  "started_at_unix": 1796384542,
+  "finished_at_unix": 1796384739
 }
