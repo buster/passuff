@@ -7,12 +7,12 @@ configures GitHub accounts and receives notifications about activity on the pull
 requests those accounts authored.
 
 Excluded: code review of diffs, GitHub mutations other than the confirmed
-merge (commenting, approving, closing, editing), delivery channels other than
-the local desktop surface, and organization-level policy.
+merge or branch update (commenting, approving, closing, editing), delivery
+channels other than the local desktop surface, and organization-level policy.
 
 This model covers the implemented watch, status, activity-review, stack-review,
-watch-scope, and confirmed-merge capabilities through the
-`passuff-merge-pull-request` change. The core is UI-agnostic: a notification is a
+watch-scope, confirmed-merge, and confirmed-branch-update capabilities through
+the two pull-request-action changes. The core is UI-agnostic: a notification is a
 grouped report, and a UI adapter delivers it. Delivery is an external
 relationship, not part of the Notification value. An account's credential mode
 and expected login are configuration and validation attributes, not separate
@@ -87,7 +87,7 @@ flowchart TB
 
     developer -->|configures| account
     account -->|authors| authored
-    developer -->|confirms a merge on| watched
+    developer -->|confirms a merge or branch update on| watched
     authored -->|observed as| watched
     watched -->|part of| state
     watched -->|recorded as| activity
@@ -95,8 +95,8 @@ flowchart TB
     watched -->|produces| notification
     authored -->|short-lived state change| notification
     github -->|reports activity on| authored
-    github -->|reports the merge result on| watched
-    watched -->|requests a merge through the acting account| github
+    github -->|reports the merge or branch update result on| watched
+    watched -->|requests a merge or branch update through the acting account| github
     notification -->|delivered by a UI adapter through| desktop
     notification -->|may request| audio
 
@@ -114,13 +114,13 @@ flowchart TB
 | Bounded context | Responsibility | Explicitly outside its responsibility |
 |---|---|---|
 | Pull Request Watching | Observe authored pull requests, classify eligible activity, deduplicate it, and produce one grouped notification per pull request per check cycle. | Changing GitHub state, reviewing code, and delivering notifications beyond the local desktop surface. |
-| Pull Request Action | Validate and execute the confirmed merge on a watched pull request, record the pending action and result, and mark the own merge read. | Approving, commenting, closing, editing, local git operations, and admin bypass. |
+| Pull Request Action | Validate and execute the confirmed merge or branch update on a watched pull request, record the pending action and result, and mark the own merge read. | Approving, commenting, closing, editing, local git operations, and admin bypass. |
 | Activity Review | Retain activity records and expose the watch status and inbox read model with read state. | Changing GitHub state, delivery, and configuration editing. |
 | Watch Configuration | Edit the global repository scope atomically and expose the terminal picker. | Per-account scope, a full repository catalog, and changing GitHub state. |
 
 | Aggregate | Owning context | Consistency responsibility |
 |---|---|---|
-| Watched Pull Request | Pull Request Watching | Holds the baseline, the seen activity identities, the last CI result, the pull request state, the review decision, the merge state, the allowed merge strategies, the pending action, the merge result, the own-merge marker, and the GitHub-reported stack membership for one authored pull request. Guarantees that an activity event is reported at most once and that at most one action is pending. A short-lived pull request first seen after the first cycle is recorded as a Watched Pull Request with its state-change report already marked. |
+| Watched Pull Request | Pull Request Watching | Holds the baseline, the seen activity identities, the last CI result, the pull request state, the review decision, the merge state, the allowed merge strategies, the pending action, the merge result, the branch update result, the own-merge marker, and the GitHub-reported stack membership for one authored pull request. Guarantees that an activity event is reported at most once and that at most one action is pending. A short-lived pull request first seen after the first cycle is recorded as a Watched Pull Request with its state-change report already marked. |
 | Activity Record | Activity Review | Retains one activity event with a stable id, observation time, pull request key, and read flag. The history is bounded to 500 records. |
 
 ## Relationships
@@ -145,14 +145,17 @@ flowchart TB
 | Developer → Watched Pull Request (merge) | The developer confirms a merge with an acting account, strategy, and confirmed head; the acting account performs it; GitHub reports merged, enqueued, pending, failed, or refused. | `merge-pull-request` use case, R1-R11 |
 | Watched Pull Request → GitHub (merge) | A confirmed merge is sent through the acting account's write permission; a stack includes every open downstack member. | `merge-pull-request` use case, R3, R7 |
 | Watched Pull Request → Inbox (merge state) | The review decision, merge state, allowed strategies, acting accounts, pending action, and result are read-model fields. | `merge-pull-request` use case, R1-R8 |
+| Developer → Watched Pull Request (branch update) | The developer confirms a branch update with an acting account, method, and confirmed head; the acting account performs it; GitHub reports updated or failed. | `update-pull-request-branch` use case, R1-R11 |
+| Watched Pull Request → GitHub (branch update) | A confirmed branch update is sent through the acting account's write permission by rebasing onto the base or merging the base into the branch. | `update-pull-request-branch` use case, R2, R3 |
+| Watched Pull Request → Inbox (branch update state) | The pending action and branch update result are read-model fields; a head change is not activity. | `update-pull-request-branch` use case, R5, R6, R8 |
 
 ## Open modeling questions
 
 None. Pull request stack is a GitHub-reported value on the Watched Pull Request,
 and the watch scope is configuration, not an aggregate. The Terminal UI has a
 read-model role, a configuration-edit role, and a confirmed-action role; the
-last is Pull Request Action, not Activity Review. The branch update is a
-separate future change and is not part of this model yet. The model is complete
-for the approved capabilities.
+last is Pull Request Action, not Activity Review. The branch update is part of
+that action context; the pending action and result are records, not aggregates.
+The model is complete for the approved capabilities.
 Implementation may refine internal component names without changing these
 domain relationships.

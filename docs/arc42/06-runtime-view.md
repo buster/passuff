@@ -356,6 +356,34 @@ request and confirms the acting account, strategy, and head.
    it read and suppresses the notification. A merge performed outside passuff
    keeps the marker false and notifies.
 
+## Scenario: Update a behind pull request branch
+
+**Trigger:** The developer presses `u` on a behind watched pull request and
+confirms the acting account, method, and head.
+
+1. `InboxService` supplies the merge state, head, acting accounts, and pending
+   action; `TuiApp` opens the update overlay with the acting account, the two
+   methods, and the head.
+2. `s` cycles rebase the branch onto its base and merge the base into the
+   branch; `y` returns an update intent with the acting account, method, and
+   confirmed head.
+3. `ActionService` loads state from the watching account's observation and
+   rechecks the open state, the behind merge state, the pending action, the
+   observed head, and the acting account's write permission.
+4. It records the shared pending action and calls
+   `GitHubWriteGateway::update_branch`; the adapter sends one synchronous
+   GraphQL `updatePullRequestBranch` mutation with `pullRequestId`,
+   `expectedHeadOid`, and `updateMethod` set from the chosen method.
+5. The result is recorded as updated or failed with a reason; the pending
+   action clears, the inbox reloads, and the status line shows updated, failed,
+   refused, or unavailable. The pull request stays open and no other mutation is
+   sent.
+6. The next check observes the new head and merge state. The existing commit and
+   push rule produces no activity and no notification.
+7. A pending branch update left by a previous run settles at startup as failed
+   "branch update result unavailable" and does not block a new action. A pending
+   merge blocks a branch update in the same way.
+
 ## Scenario: Terminal inbox
 
 **Trigger:** The developer starts `passuff-tui`.

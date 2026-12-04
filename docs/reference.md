@@ -86,8 +86,8 @@ that hits a server error or an unreachable endpoint 1, and a TUI quit 0.
 `--focus-set` accepts `authored`, `assigned`, `review-requested`, and
 `team-review-requested`, comma-separated. `--keys` accepts `tab`, `backtab`,
 `j`, `down`, `k`, `up`, `r`, `a`, `q`, `enter`, `esc`, `left`, `right`,
-`pageup`, `pagedown`, `home`, `end`, `x`, `comma`, `space`, `m`, `y`, `n`, and
-`s`.
+`pageup`, `pagedown`, `home`, `end`, `x`, `comma`, `space`, `m`, `u`, `y`,
+`n`, and `s`.
 
 ## TUI keymap
 
@@ -100,6 +100,7 @@ that hits a server error or an unreachable endpoint 1, and a TUI quit 0.
 | Any | `q`, `Esc` | Quit |
 | Watched pane | `Enter` | Open the pull request detail |
 | Watched pane | `m` | Open the merge confirmation for an approved, clean pull request |
+| Watched pane | `u` | Open the branch update confirmation for a behind pull request |
 | Watched pane | `x` | Ignore the selected pull request, or unignore an ignored row |
 | Watched pane | `←`, `→` | Show or hide ignored pull requests |
 | Watched pane | `s`, `S` | Cycle the sort order; reverse it |
@@ -108,7 +109,7 @@ that hits a server error or an unreachable endpoint 1, and a TUI quit 0.
 | Activity pane | `Enter` | Open the activity detail |
 | Activity pane | `r` | Mark the selected record read |
 | Activity pane | `a` | Mark visible records read; with no filter, mark all read |
-| Any pane | `u` | Toggle unread-only activity |
+| Activity pane | `u` | Toggle unread-only activity |
 | Any pane | `c` | Clear the activity filter and unread-only view |
 | Any pane | `C` | Reset sort, filters, unread-only, and ignored visibility |
 | Any pane | `,` | Open settings |
@@ -139,6 +140,9 @@ that hits a server error or an unreachable endpoint 1, and a TUI quit 0.
 | Merge confirmation | `s` | Cycle the allowed merge strategy |
 | Merge confirmation | `y` | Confirm the merge with the confirmed head |
 | Merge confirmation | `n`, `Esc`, `q` | Cancel the merge |
+| Update confirmation | `s` | Cycle the branch update method |
+| Update confirmation | `y` | Confirm the branch update with the confirmed head |
+| Update confirmation | `n`, `Esc`, `q` | Cancel the branch update |
 
 The sort modes are updated, name, state, and age. Sort, filter, unread-only,
 ignored visibility, and notification toggles are saved to `ui.json` next to the
@@ -323,6 +327,33 @@ it clears the pending action and the own-merge marker. A pending result is
 polled for five one-second attempts; exhaustion reports `failed: merge result
 unavailable`.
 
+## Pull request branch update
+
+`u` on the watched pane opens the branch update confirmation for a watched,
+visible, open pull request whose merge state is behind. The confirmation names
+the acting account, the method, and the confirmed head. `s` cycles the methods:
+`rebase` replays the branch onto its base; `merge base into branch` merges the
+base into the branch. `y` confirms with the confirmed head, and `n` or `Esc`
+cancels.
+
+Only configured accounts with repository write permission are offered. The
+watching account is preselected when it can write; otherwise the first writer
+is preselected. A read-only watching account with no writer keeps the browser
+fallback.
+
+The result is `updated <key>`, `failed <key>: <reason>`,
+`update refused: <reason>`, or `update unavailable: <reason>`. The service
+rechecks the open state, the merge state, the pending action, the confirmed
+head, and the acting account's write permission at confirmation. A failed
+update records the failed result, clears the pending action, leaves the branch
+unchanged, and keeps the browser fallback. A pending branch update left by a
+previous run is reported failed with `branch update result unavailable` at
+startup.
+
+A branch update changes the head and produces no activity or notification. The
+next check observes the new head and merge state. passuff never resolves
+conflicts, rewrites local history, or pushes from a local checkout.
+
 ## GitHub GraphQL contract
 
 `passuff` reads GitHub through one GraphQL endpoint per account: the account's
@@ -347,8 +378,9 @@ requests and no diagnostic.
 | `PassuffDiscovery` | every pass | three aliases, each a `search` with the shared node selection: `assigned`, `reviewRequested`, `teamReviewRequested` | `data.assigned.nodes`, `data.reviewRequested.nodes`, `data.teamReviewRequested.nodes` |
 | `PassuffObserve` | the open inbox, for changed open pull requests only | `query PassuffObserve($ids: [ID!]!) { nodes(ids: $ids) { ... on PullRequest { <shared node selection> } } }` with variables `{"ids": ["<node id>", ...]}` taken from the most recent probe or full node | `data.nodes` |
 | `mergePullRequest` | the confirmed merge | `mutation($pullRequestId: ID!, $mergeMethod: PullRequestMergeMethod!, $expectedHeadOid: GitObjectID) { mergePullRequest(input: {...}) { pullRequest { merged state } } }` | `data.mergePullRequest.pullRequest.merged`, `data.mergePullRequest.pullRequest.state`, and the `errors` array |
+| `updatePullRequestBranch` | the confirmed branch update | `mutation($pullRequestId: ID!, $updateMethod: PullRequestBranchUpdateMethod!, $expectedHeadOid: GitObjectID) { updatePullRequestBranch(input: {...}) { pullRequest { id } } }` | `data.updatePullRequestBranch.pullRequest.id` and the `errors` array |
 
-A stacked merge uses `PUT {rest_base}/repos/{owner}/{repo}/pulls/{number}/merge-async` with `sha`, `merge_method`, and `merge_action: direct_merge`; a pending result polls `GET .../merge-async/{uuid}` until merged, enqueued, or failed. `rest_base` is the GraphQL URL with `/graphql` removed. The acceptance package answers the merge mutation on `POST /graphql` and the asynchronous routes on the same loopback server.
+A stacked merge uses `PUT {rest_base}/repos/{owner}/{repo}/pulls/{number}/merge-async` with `sha`, `merge_method`, and `merge_action: direct_merge`; a pending result polls `GET .../merge-async/{uuid}` until merged, enqueued, or failed. `rest_base` is the GraphQL URL with `/graphql` removed. The acceptance package answers the merge and branch update mutations on `POST /graphql` and the asynchronous merge routes on the same loopback server.
 
 Discovery qualifiers, one per alias, in this order:
 `is:open is:pr assignee:@me`, `is:open is:pr review-requested:@me`,

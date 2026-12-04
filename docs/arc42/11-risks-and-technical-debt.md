@@ -47,6 +47,10 @@
 | R-041 | A credential, write, or result-poll error can leave a pending action and own-merge marker. | Low | High | The action service maps every such error to a failed result, clears both records, and the component scenarios assert a later external merge notifies. |
 | R-042 | The service could trust the overlay's stale write permission. | Low | High | The service rechecks the acting account's permission at confirmation; the component scenario revokes it after the overlay opens. |
 | R-043 | A pending result could freeze the TUI for the whole poll window. | Medium | Medium | The poll is bounded to five one-second attempts; exhaustion reports "merge result unavailable" and the next observation reconciles. |
+| R-044 | A branch update can fail on a conflict or a branch protection refusal. | Medium | Low | GitHub reports the failure, the pending action clears, the branch stays unchanged, and the developer resolves the conflict outside passuff. |
+| R-045 | A branch update can target a stale head if the confirmation is not pinned. | Low | High | The confirmed head is carried in the request, the action service rechecks the observed head, and GitHub refuses a changed head. |
+| R-046 | A pending branch update can be lost when passuff stops before the result. | Low | Medium | The pending action is persisted; startup reconciliation records failed "branch update result unavailable", clears it, and allows a new update. |
+| R-047 | A branch update head change is silent, so the developer sees it only in the inbox and not in a notification. | High | Low | The status line reports updated or failed; the next observation shows the new head and merge state; silence matches the commit and push rule. |
 
 ## Technical debt
 

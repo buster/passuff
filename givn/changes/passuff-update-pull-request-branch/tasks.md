@@ -96,10 +96,10 @@ Design: `design.md`.
 
 ## Batch 3: E2E
 
-- [ ] **Scenario: Developer updates a behind pull request branch from the inbox**
+- [x] **Scenario: Developer updates a behind pull request branch from the inbox**
   - Owning use case: `givn/specs/update-pull-request-branch/usecase.md`.
   - Design constraints: the real `passuff-tui --snapshot --keys "tab,u,y"` against the loopback fake GitHub; the fake server answers the `updatePullRequestBranch` mutation; the Then step asserts `updated acme/api#42` and exit 0.
-  - [ ] COMMIT: <hash> -- Batch: branch-update-e2e
+  - [x] COMMIT: 2638a68a58c44937c18bf8b9341f4d1d75492b49 -- Batch: branch-update-e2e
 
 ## Batch 4: Documentation
 

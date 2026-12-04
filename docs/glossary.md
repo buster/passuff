@@ -70,11 +70,14 @@ restate the rules.
 | Merge state | GitHub's readiness classification for a pull request: clean, blocked, behind, dirty, draft, unstable, unknown, or has hooks. | `PullRequestView.merge_state` | merge status, mergeable: the state is GitHub's classification, not a boolean. |
 | Acting account | The configured account whose credential performs a GitHub mutation. | `acting_account` | active account, actor: the author created the pull request; the acting account performs the action. |
 | Branch update | Bringing a pull request branch up to date with its base by rebasing onto it or merging it in, leaving the pull request open. | `BranchUpdate` | update branch, rebase branch: the update changes the branch, not the base. |
+| Branch update method | The way a branch update brings the base into the branch: rebase the branch onto its base, or merge the base into the branch. | `BranchUpdateMethod` | merge strategy, merge method: the merge strategy determines how a merge enters the base; the branch update method changes the pull request branch without merging. |
+| Branch update result | The outcome of a branch update request: updated or failed. | `BranchUpdateResult` | merge result: a branch update leaves the pull request open. |
 | Merge result | The outcome of a merge request: merged, enqueued, pending, refused, or failed. | `MergeResult` | merge outcome, merge response: the result is the outcome of a request, not the readiness state. |
 | Confirmed head | The head commit the developer saw and confirmed for an action; GitHub refuses the action if the head changed. | `expected_head_oid` | expected head, head pin: the confirmed head is the value the developer accepted. |
 | Pending action | The recorded merge or branch update request on a watched pull request whose result has not arrived. | `PendingAction` | pending merge, in-flight action: the pending action is a record, not an activity event. |
 | Merge queue | GitHub's queue that defers a merge until required checks pass instead of merging immediately. | none (GitHub mechanism) | async merge: the queue is GitHub's scheduling; an async merge is passuff's request. |
 
-The nine pull-request-actions terms were confirmed 2026-12-04. Their code
-symbols are planned by the `passuff-merge-pull-request` and
-`passuff-update-pull-request-branch` seeds.
+The pull-request-actions terms were confirmed 2026-12-04 and extended by the
+branch update change. Their code symbols are realized by the archived
+`passuff-merge-pull-request` change and the `passuff-update-pull-request-branch`
+change.

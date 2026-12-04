@@ -8,8 +8,8 @@
 | UI-agnostic core library | `passuff-core` must not depend on `clap`, `notify-rust`, `ratatui`, `crossterm`, terminal formatting, or delivery; the CLI is the first adapter. |
 | macOS and Linux only | The approved platform scope. Windows is explicitly out of scope. |
 | No inbound network surface, server, or webhook receiver | The watcher is self-contained and must run behind NAT without a public endpoint. |
-| GitHub GraphQL and REST APIs over HTTPS | One typed read query per account per cycle; the confirmed merge uses the GraphQL merge mutation or the asynchronous REST merge endpoint; no scraping. |
-| GitHub write access is per account and per repository | The acting account is chosen from configured accounts that can write; a read-only account leaves the merge unavailable with a reason. The asynchronous merge endpoint is required for stacked pull requests. |
+| GitHub GraphQL and REST APIs over HTTPS | One typed read query per account per cycle; the confirmed merge uses the GraphQL merge mutation or the asynchronous REST merge endpoint; the confirmed branch update uses one synchronous GraphQL mutation with the expected head; no scraping. |
+| GitHub write access is per account and per repository | The acting account is chosen from configured accounts that can write; a read-only account leaves the merge or branch update unavailable with a reason. The asynchronous merge endpoint is required for stacked pull requests; a branch update has no stack scope. |
 | Desktop notification through the platform surface | The notification must appear in the operating system's notification centre. |
 | Sound through a system player, no audio library | Keeps the build free of ALSA or CoreAudio development dependencies. |
 | Local configuration and state files | No database, no hosted state, no external account service. |

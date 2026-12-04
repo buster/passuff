@@ -211,13 +211,32 @@ cleared, and a later external merge notifies. A pending result is polled for
 five one-second attempts; exhaustion reports "merge result unavailable" and the
 next observation reconciles it.
 
+Branch update is the second write operation on the same write path. The inbox
+offers it only for a watched, visible, open pull request whose merge state is
+behind. The developer confirms the acting account, the method (rebase the
+branch onto its base or merge the base into the branch), and the head. The
+watching account supplies the observation; the acting account is chosen from
+configured accounts that can write. The action service rechecks the open state,
+the behind merge state, the pending action, the observed head, and the acting
+account's write permission; a failure refuses the request before GitHub is
+contacted. The update is one synchronous GraphQL `updatePullRequestBranch`
+mutation carrying the pull request node id, the expected head, and the method;
+there is no asynchronous poll, no REST merge request, and no stack scope. The
+pending action is shared with merge and blocks either action; a pending branch
+update left by a previous run settles as failed "branch update result
+unavailable" at startup. The result is updated or failed with a reason; the
+pull request stays open and no other mutation is sent. A branch update does not
+resolve conflicts, rewrite local history, or push from a checkout. The head
+change follows the existing commit and push rule, so it produces no activity
+and no notification.
+
 ## Security
 
-The watcher performs GraphQL reads and the confirmed merge write with the
-minimum scopes needed for the configured accounts. State and config files are local; the state file
-is created with private Unix permissions. There is no inbound network surface,
-no telemetry, and no third-party notification service. Tokens are redacted from
-all logs and errors.
+The watcher performs GraphQL reads and the confirmed merge and branch update
+writes with the minimum scopes needed for the configured accounts. State and
+config files are local; the state file is created with private Unix permissions.
+There is no inbound network surface, no telemetry, and no third-party
+notification service. Tokens are redacted from all logs and errors.
 
 ### Credentials and identities
 

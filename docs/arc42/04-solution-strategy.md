@@ -29,6 +29,12 @@
   pull requests use the GraphQL merge mutation and stacks use the asynchronous
   REST merge endpoint. A read-only account leaves the action unavailable. See
   [ADR-0008](adr/ADR-0008-pull-request-write-path.md).
+- Update a behind watched pull request branch through the same write path: the
+  action service checks the open state, the behind merge state, the pending
+  action, the acting account, and the confirmed head; one synchronous GraphQL
+  mutation rebases the branch onto its base or merges the base into it. The
+  result is updated or failed with a reason, and the head change produces no
+  notification. See [ADR-0008](adr/ADR-0008-pull-request-write-path.md).
 - Keep the watch scope explicit: all repositories or selected repositories,
   where an empty selected set observes none. The terminal picker writes the
   configuration atomically, and a running watcher reloads it before each
@@ -72,7 +78,7 @@
 |---|---|---|
 | Language and runtime | Rust stable + Tokio | Single distributable CLI, predictable resource use, strong typing at the GitHub boundary. |
 | Workspace boundary | `passuff-config` library, `passuff-core` library, `passuff` binary | Shared config schema; UI and delivery dependencies stay out of the core; the TUI binary reuses config and core. |
-| GitHub access | GraphQL via `reqwest` with rustls; asynchronous REST merge for stacks | One read query returns authored pull requests, comments, reviews, and CI state; the merge path uses the supported channel per pull request shape. |
+| GitHub access | GraphQL via `reqwest` with rustls; asynchronous REST merge for stacks; synchronous GraphQL branch update | One read query returns authored pull requests, comments, reviews, and CI state; the merge path uses the supported channel per pull request shape; the branch update needs one mutation with an expected head. |
 | Configuration | TOML via `serde` | Readable, typed, with unknown-key rejection. |
 | Authentication | gh CLI session, environment, helper command, or token file | Reuses existing OAuth sessions, keeps tokens out of config, and leaves a headless path. |
 | State | Versioned JSON with atomic replacement | Small local dataset; inspectable; no database dependency. |
@@ -91,6 +97,6 @@
 | No replay | Seen-ID sets persisted before the core returns; the CLI delivers afterwards; restart scenarios in the Gherkin suite. |
 | Reliability | Per-account isolation, atomic state writes, corrupt-state quarantine, timeouts, and rate-limit reporting. |
 | Timeliness | Default 60-second cycle; configurable interval; the first cycle starts immediately. |
-| Security | The confirmed merge is the only GitHub write; tokens are resolved at runtime, never persisted or logged; HTTPS except loopback test addresses. |
+| Security | The confirmed merge and branch update are the only GitHub writes; tokens are resolved at runtime, never persisted or logged; HTTPS except loopback test addresses. |
 | Portability | Ports and platform adapters for notification, sound, and paths; Linux E2E plus a recorded macOS smoke test. |
 | Reusability | A UI-agnostic `passuff-core` contract; the CLI and TUI are adapters; `cargo tree -p passuff-core` excludes UI crates. |

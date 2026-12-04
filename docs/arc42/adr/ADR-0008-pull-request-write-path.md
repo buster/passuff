@@ -90,3 +90,52 @@ and the failure mapping.
 - Design: `givn/changes/passuff-merge-pull-request/design.md`.
 - Use case: `givn/specs/merge-pull-request/usecase.md`.
 - Context: chapter 03 and the pull request write path in chapter 08.
+
+## Amendment (2026-12-04): branch update
+
+The `passuff-update-pull-request-branch` change adds a second operation to the
+same write path. The decision stays narrow:
+
+- The inbox offers a branch update only for a watched, visible, open pull
+  request whose merge state is behind. The two methods are rebase the branch
+  onto its base and merge the base into the branch.
+- The acting account is chosen from configured accounts that can write; the
+  watching account supplies the observation. The service rechecks the open
+  state, the behind merge state, the pending action, the observed head, and the
+  acting account's write permission at confirmation.
+- The update is one synchronous GraphQL `updatePullRequestBranch` mutation with
+  `pullRequestId`, `expectedHeadOid`, and `updateMethod` set to `REBASE` or
+  `MERGE`. There is no asynchronous poll, no REST merge request, and no stack
+  scope.
+- The pending action is shared with merge and blocks either operation. A
+  pending branch update left by a previous run settles as failed "branch update
+  result unavailable" at startup.
+- The result is updated or failed with a reason. The pull request stays open and
+  no other mutation is sent. The branch update does not resolve conflicts,
+  rewrite local history, or push from a checkout.
+- The head change follows the existing commit and push rule, so it produces no
+  activity and no notification.
+
+Alternatives considered: rebase-and-merge (an existing merge strategy that does
+not unblock a behind branch), a local rebase (no checkout, credentials, or
+conflict surface), and the REST update-branch route (no expected-head pin in the
+chosen contract). The GraphQL mutation carries the expected head.
+
+Consequences of the amendment:
+
+- Good, because a behind branch is updated from the inbox with the confirmed
+  method and head.
+- Good, because the branch update reuses the existing observation, acting
+  account, pending action, and result surfaces.
+- Bad, because the write gateway and the pending action carry a second
+  operation and a second result.
+- Bad, because state compatibility depends on the optional
+  `branch_update_result` field and the new pending action variant; the state
+  version stays 3.
+
+Confirmation: the Gherkin scenarios "The chosen update method is sent", "A
+changed head refuses the update before the request", "An update failure reports
+the reason and clears the pending action", "A pending update left by a previous
+run is reported failed", and "Developer updates a behind pull request branch
+from the inbox" exercise the gate, the mutation mapping, the shared pending
+action, restart reconciliation, and the real TUI path.

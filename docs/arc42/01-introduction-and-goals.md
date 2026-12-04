@@ -25,6 +25,7 @@ The essential requirements are:
 - Provide a full-screen terminal UI over the same inbox for browsing and acknowledging activity.
 - Show stacked pull requests together with their stack position, size, base, and grouped activity.
 - Merge an approved, clean watched pull request from the terminal inbox with squash or rebase, including every open downstack member, and report the result.
+- Update a behind watched pull request branch from the terminal inbox by rebasing it onto its base or merging the base into it, using a chosen acting account and a confirmed head, and report the result.
 - Change the watch scope from the terminal inbox, hiding and restoring records and catching up silently on reselect.
 - Set up the first account and watch scope interactively when no configuration exists.
 - Navigate the watched pull requests and activity in the terminal inbox, with automatic refresh.
@@ -58,5 +59,5 @@ with their feature files under `givn/specs/`.
 |---|---|
 | Developer (operator) | Sees only relevant activity on their own pull requests, with a clear notification and sound, without checking multiple GitHub accounts manually. |
 | Maintainer (same person) | A small, testable Rust codebase with an executable specification, no hosted infrastructure, and a clear path to extend or debug. |
-| GitHub | Receives read-only GraphQL queries and no mutation requests. |
+| GitHub | Receives GraphQL queries and the confirmed merge or branch update requested from the inbox; no other write. |
 | Desktop environment | Receives standard notifications and an audio-player invocation; no privileged integration. |
