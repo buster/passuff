@@ -262,10 +262,10 @@ Design: `design.md`.
 
 ## Batch 14: Sixth fresh rebuild
 
-- [ ] **Rebuild start: commit the corrected Specification and clean the action component**
+- [x] **Rebuild start: commit the corrected Specification and clean the action component**
   - Design constraints: the base is the Batch 13 task record; `givn ise clean crates/passuff-core/src/action.rs`; fresh context.
-  - [ ] COMMIT: <hash> -- Batch: sixth-rebuild-base
+  - [x] COMMIT: 24789bb -- Batch: sixth-rebuild-base
 
-- [ ] **Rebuild verification: adopt the sixth fresh rebuild**
+- [x] **Rebuild verification: adopt the sixth fresh rebuild**
   - Design constraints: the fresh subagent receives the change id, the updated Specification paths, the test commands, and `givn instructions ise`; no deleted code or design notes; `givn ise check --since <base>`; both levels.
-  - [ ] COMMIT: <hash> -- Batch: sixth-rebuild-adopt
+  - [x] COMMIT: c232d65 -- Batch: sixth-rebuild-adopt
