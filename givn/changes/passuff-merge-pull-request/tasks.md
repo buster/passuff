@@ -159,20 +159,20 @@ Design: `design.md`.
 
 ## Batch 7: Spec gaps from the second rebuild
 
-- [ ] **Scenario: A read-only acting account cannot merge after the overlay opens**
+- [x] **Scenario: A read-only acting account cannot merge after the overlay opens**
   - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
   - Design constraints: the service rechecks the acting account's write permission from its observations at confirmation; a revoked permission refuses with `no acting account` and sends no request.
-  - COMMIT: <hash> -- Batch: spec-gaps-second-rebuild
+  - COMMIT: a95e3b0 -- Batch: spec-gaps-second-rebuild
 
-- [ ] **Scenario: A pending merge that outlives the poll window is reported unavailable**
+- [x] **Scenario: A pending merge that outlives the poll window is reported unavailable**
   - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
   - Design constraints: five attempts one second apart; exhaustion returns `Failed "merge result unavailable"`; the pending action and own-merge marker clear; the next observation reconciles.
-  - COMMIT: <hash> -- Batch: spec-gaps-second-rebuild
+  - COMMIT: a95e3b0 -- Batch: spec-gaps-second-rebuild
 
-- [ ] **Fixture and assertions: force the cross-account owner, time the confirmation, and cover the service permission and poll bound**
+- [x] **Fixture and assertions: force the cross-account owner, time the confirmation, and cover the service permission and poll bound**
   - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
   - Design constraints: remove the acting account's observation of `#42`, assert the merge request and result through the personal owner, record the confirmation duration, and assert the five-second bound.
-  - COMMIT: <hash> -- Batch: spec-gaps-second-rebuild
+  - COMMIT: a95e3b0 -- Batch: spec-gaps-second-rebuild
 
 ## Batch 8: Third fresh rebuild
 
