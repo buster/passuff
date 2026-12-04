@@ -404,6 +404,7 @@ impl PassuffCore {
                         watched.merge_state = pull_request.merge_state;
                         watched.allowed_merge_methods = pull_request.allowed_merge_methods;
                         watched.current = current;
+                        watched.pending_action = watched.current.pending_action.clone();
                         watched.own_merge = watched.current.own_merge;
                         watched
                     }

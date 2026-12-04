@@ -256,7 +256,11 @@ pub fn classify(
             merge_state: current.merge_state,
             viewer_permission: current.viewer_permission.clone(),
             allowed_merge_methods: current.allowed_merge_methods,
-            pending_action: previous.current.pending_action.clone(),
+            pending_action: if current.state.is_terminal() {
+                None
+            } else {
+                previous.current.pending_action.clone()
+            },
             merge_result: previous.current.merge_result.clone(),
             own_merge,
         },
@@ -421,6 +425,22 @@ mod tests {
                 actor: None
             }]
         );
+    }
+
+    #[test]
+    fn a_terminal_observation_clears_a_pending_action() {
+        let toggles = EventToggles::default();
+        let open = pull_request(PrState::Open, "2026-11-02T09:00:00Z");
+        let first = classify(None, &open, &toggles, &login_set(), false, None);
+        let mut watched = WatchedPullRequest::from_baseline(&open, "checked".to_string());
+        watched.current = first.current;
+        watched.current.pending_action = Some(crate::domain::PendingAction::Merge {
+            strategy: crate::domain::MergeStrategy::Squash,
+            confirmed_head: "abc123".to_string(),
+        });
+        let merged = pull_request(PrState::Merged, "2026-11-02T09:00:00Z");
+        let second = classify(Some(&watched), &merged, &toggles, &login_set(), true, None);
+        assert!(second.current.pending_action.is_none());
     }
 
     #[test]
