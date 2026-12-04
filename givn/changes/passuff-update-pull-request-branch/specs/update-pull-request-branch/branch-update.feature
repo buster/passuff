@@ -200,7 +200,7 @@ Feature: Pull request branch update
     Then  the transcript reports no notifications
     And  the observed head of "acme/api#42" is "9d8e7f"
 
-  @e2e @givn.added @wip
+  @e2e @givn.added
   Scenario: Developer updates a behind pull request branch from the inbox
     Given  a configured account "personal" with login "octo-personal"
     And  an authored pull request "acme/api#42" by "octo-personal"

@@ -49,50 +49,50 @@ Design: `design.md`.
 
 ## Batch 2: Update execution, gate, and result
 
-- [ ] **Scenario: A changed head refuses the update before the request**
+- [x] **Scenario: A changed head refuses the update before the request**
   - Owning use case: `givn/specs/update-pull-request-branch/usecase.md`.
   - Design constraints: `UpdateConfirm` carries the confirmed head; `ActionService::update_branch` compares it with the watching observation; the status line renders `update refused: head changed`; the gateway is not called.
-  - [ ] COMMIT: <hash> -- Batch: branch-update-execution
+  - [x] COMMIT: 4bc59e1440c9ff13065b15139bbca300ae26c87f -- Batch: branch-update-execution
 
-- [ ] **Scenario: A pending action that appears after the overlay opens refuses the update**
+- [x] **Scenario: A pending action that appears after the overlay opens refuses the update**
   - Owning use case: `givn/specs/update-pull-request-branch/usecase.md`.
   - Design constraints: the service rechecks the pending action on confirmation; the status line renders `update refused: a merge is pending`; the request is not sent and the pending action stays.
-  - [ ] COMMIT: <hash> -- Batch: branch-update-execution
+  - [x] COMMIT: 4bc59e1440c9ff13065b15139bbca300ae26c87f -- Batch: branch-update-execution
 
-- [ ] **Scenario: A merge state that changes after the overlay opens refuses the update**
+- [x] **Scenario: A merge state that changes after the overlay opens refuses the update**
   - Owning use case: `givn/specs/update-pull-request-branch/usecase.md`.
   - Design constraints: the service rechecks the merge state from the watching observation; the status line renders `update refused: merge state clean`; the request is not sent.
-  - [ ] COMMIT: <hash> -- Batch: branch-update-execution
+  - [x] COMMIT: 4bc59e1440c9ff13065b15139bbca300ae26c87f -- Batch: branch-update-execution
 
-- [ ] **Scenario: A pull request that closes after the overlay opens refuses the update**
+- [x] **Scenario: A pull request that closes after the overlay opens refuses the update**
   - Owning use case: `givn/specs/update-pull-request-branch/usecase.md`.
   - Design constraints: the service rechecks the open state from the watching observation; the status line renders `update refused: pull request closed`; the request is not sent.
-  - [ ] COMMIT: <hash> -- Batch: branch-update-execution
+  - [x] COMMIT: 4bc59e1440c9ff13065b15139bbca300ae26c87f -- Batch: branch-update-execution
 
-- [ ] **Scenario: A read-only acting account cannot update after the overlay opens**
+- [x] **Scenario: A read-only acting account cannot update after the overlay opens**
   - Owning use case: `givn/specs/update-pull-request-branch/usecase.md`.
   - Design constraints: the service rechecks the acting account's write permission from its observations; the status line renders `update refused: no acting account`; the request is not sent; no pending action remains.
-  - [ ] COMMIT: <hash> -- Batch: branch-update-execution
+  - [x] COMMIT: 4bc59e1440c9ff13065b15139bbca300ae26c87f -- Batch: branch-update-execution
 
-- [ ] **Scenario Outline: The chosen update method is sent**
+- [x] **Scenario Outline: The chosen update method is sent**
   - Owning use case: `givn/specs/update-pull-request-branch/usecase.md`.
   - Design constraints: `BranchUpdateRequest` carries the method and head; `s` selects `rebase` or `merge base into branch`; the fake gateway records the method and expected head; the status line renders `updated acme/api#42`.
-  - [ ] COMMIT: <hash> -- Batch: branch-update-execution
+  - [x] COMMIT: 4bc59e1440c9ff13065b15139bbca300ae26c87f -- Batch: branch-update-execution
 
-- [ ] **Scenario: An update failure reports the reason and clears the pending action**
+- [x] **Scenario: An update failure reports the reason and clears the pending action**
   - Owning use case: `givn/specs/update-pull-request-branch/usecase.md`.
   - Design constraints: `BranchUpdateResult::Failed` carries the reason; the status line renders `failed acme/api#42: merge conflict`; the pending action clears; the observed head stays `1a2b3c`.
-  - [ ] COMMIT: <hash> -- Batch: branch-update-execution
+  - [x] COMMIT: 4bc59e1440c9ff13065b15139bbca300ae26c87f -- Batch: branch-update-execution
 
-- [ ] **Scenario: A pending update left by a previous run is reported failed**
+- [x] **Scenario: A pending update left by a previous run is reported failed**
   - Owning use case: `givn/specs/update-pull-request-branch/usecase.md`.
   - Design constraints: `reconcile_pending` recognizes `PendingAction::UpdateBranch`, records `Failed "branch update result unavailable"`, and clears the pending action; the merge pending path keeps `merge result unavailable`.
-  - [ ] COMMIT: <hash> -- Batch: branch-update-execution
+  - [x] COMMIT: 4bc59e1440c9ff13065b15139bbca300ae26c87f -- Batch: branch-update-execution
 
-- [ ] **Scenario: A branch update changes the head without a notification**
+- [x] **Scenario: A branch update changes the head without a notification**
   - Owning use case: `givn/specs/update-pull-request-branch/usecase.md`.
   - Design constraints: the classifier copies `branch_update_result` and keeps the existing commit/push silence; the next check observes the new head and records no notification.
-  - [ ] COMMIT: <hash> -- Batch: branch-update-execution
+  - [x] COMMIT: 4bc59e1440c9ff13065b15139bbca300ae26c87f -- Batch: branch-update-execution
 
 ## Batch 3: E2E
 

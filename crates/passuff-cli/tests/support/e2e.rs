@@ -18,12 +18,15 @@ struct E2eQueryResponder {
     nodes: Value,
     search: Value,
     merge: Value,
+    branch_update: Value,
 }
 
 impl wiremock::Respond for E2eQueryResponder {
     fn respond(&self, request: &wiremock::Request) -> ResponseTemplate {
         let body = String::from_utf8_lossy(&request.body);
-        let response = if body.contains("mergePullRequest") {
+        let response = if body.contains("updatePullRequestBranch") {
+            self.branch_update.clone()
+        } else if body.contains("mergePullRequest") {
             self.merge.clone()
         } else if body.contains("nodes(ids:") {
             self.nodes.clone()
@@ -297,6 +300,13 @@ impl World {
                 }
             }
         });
+        let branch_update_body = json!({
+            "data": {
+                "updatePullRequestBranch": {
+                    "pullRequest": { "id": "updated" }
+                }
+            }
+        });
         server.reset().await;
         Mock::given(method("POST"))
             .and(path("/graphql"))
@@ -305,6 +315,7 @@ impl World {
                 nodes: nodes_body,
                 search: search_body,
                 merge: merge_body,
+                branch_update: branch_update_body,
             })
             .mount(server)
             .await;
