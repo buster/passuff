@@ -1034,6 +1034,23 @@ if [ \"$1\" = \"auth\" ] && [ \"$2\" = \"token\" ]; then\n  shift 2\n  user=\"\"
         }
     }
 
+    /// Simulate the binary's startup: settle pending actions from a previous
+    /// run, then load the inbox view.
+    pub async fn run_tui_start(&mut self) {
+        let config = self.build_config();
+        let actions = ActionService::new(
+            config.core.clone(),
+            self.state_store(),
+            Arc::new(self.write_gateway.clone()),
+            self.credentials(false),
+        );
+        actions
+            .reconcile_pending()
+            .await
+            .expect("reconcile pending actions");
+        self.run_tui_snapshot().await;
+    }
+
     /// Simulate a state file written before involvement relations existed.
     pub async fn forget_involvements(&mut self) {
         let store = self.state_store();
@@ -1151,14 +1168,7 @@ if [ \"$1\" = \"auth\" ] && [ \"$2\" = \"token\" ]; then\n  shift 2\n  user=\"\"
                     self.credentials(false),
                 );
                 let started = std::time::Instant::now();
-                let outcome = actions
-                    .merge(
-                        &request.account,
-                        &request.key,
-                        request.strategy,
-                        &request.confirmed_head,
-                    )
-                    .await;
+                let outcome = actions.merge(&request).await;
                 self.merge_elapsed = Some(started.elapsed());
                 match outcome {
                     Ok(result) => app.set_status(Some(merge_result_status(&request.key, &result))),
@@ -1323,6 +1333,19 @@ if [ \"$1\" = \"auth\" ] && [ \"$2\" = \"token\" ]; then\n  shift 2\n  user=\"\"
         });
     }
 
+    pub fn set_account_head(&mut self, account: &str, key: &str, head: &str) {
+        self.patch_state(|state| {
+            if let Some(pull_request) = state
+                .accounts
+                .get_mut(account)
+                .and_then(|account| account.pull_requests.get_mut(key))
+            {
+                pull_request.current.head_oid = head.to_string();
+                pull_request.baseline.head_oid = head.to_string();
+            }
+        });
+    }
+
     pub fn set_review_decision(&mut self, key: &str, decision: ReviewDecision) {
         self.patch_state(|state| {
             for account in state.accounts.values_mut() {
@@ -1431,6 +1454,10 @@ if [ \"$1\" = \"auth\" ] && [ \"$2\" = \"token\" ]; then\n  shift 2\n  user=\"\"
                     };
                     pull_request.pending_action = Some(action.clone());
                     pull_request.current.pending_action = Some(action);
+                    pull_request.merge_result = None;
+                    pull_request.current.merge_result = None;
+                    pull_request.own_merge = true;
+                    pull_request.current.own_merge = true;
                 }
             }
         });

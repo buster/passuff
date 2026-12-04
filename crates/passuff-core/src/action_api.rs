@@ -6,7 +6,8 @@ use crate::domain::{MergeResult, MergeStrategy, PullRequestKey, StateError};
 /// The confirmed merge a consumer asks the action service to perform.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MergeRequest {
-    pub account: String,
+    pub watching_account: String,
+    pub acting_account: String,
     pub key: PullRequestKey,
     pub strategy: MergeStrategy,
     pub confirmed_head: String,
@@ -23,11 +24,5 @@ pub enum ActionError {
 /// The write actions a consumer may request on a watched pull request.
 #[async_trait]
 pub trait PullRequestActions: Send + Sync {
-    async fn merge(
-        &self,
-        account: &str,
-        key: &PullRequestKey,
-        strategy: MergeStrategy,
-        confirmed_head: &str,
-    ) -> Result<MergeResult, ActionError>;
+    async fn merge(&self, request: &MergeRequest) -> Result<MergeResult, ActionError>;
 }

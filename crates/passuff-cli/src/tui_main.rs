@@ -177,6 +177,12 @@ async fn main() {
         }
     }
     let mut config = ConfigLoader::load(&config_path);
+    if let Ok(active) = config.as_ref() {
+        if let Err(error) = action_deps.service(active).reconcile_pending().await {
+            eprintln!("passuff: {error}");
+            std::process::exit(3);
+        }
+    }
     let inbox = Inbox::new(Arc::new(JsonStateStore::new(state_path.clone())));
     let view = match load_view(&config, &inbox).await {
         Ok(view) => view,
@@ -435,15 +441,7 @@ async fn apply_action(
         }
         TuiAction::Merge(request) => {
             let actions = action_deps.service(config);
-            match actions
-                .merge(
-                    &request.account,
-                    &request.key,
-                    request.strategy,
-                    &request.confirmed_head,
-                )
-                .await
-            {
+            match actions.merge(&request).await {
                 Ok(result) => {
                     app.set_status(Some(merge_result_status(&request.key, &result)));
                     let view_config = display_config(config, app.show_ignored());

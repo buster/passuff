@@ -45,6 +45,11 @@ async fn head_is(world: &mut World, key: String, head: String) {
     world.set_head(&key, &head);
 }
 
+#[given(regex = r#"^the head of "([^"]+)" observed by "([^"]+)" is "([^"]+)"$"#)]
+async fn head_is_for_account(world: &mut World, key: String, account: String, head: String) {
+    world.set_account_head(&account, &key, &head);
+}
+
 #[given(regex = r#"^the review decision on "([^"]+)" is "([^"]+)"$"#)]
 async fn review_decision_on(world: &mut World, key: String, value: String) {
     world.set_review_decision(&key, review_decision(&value));
@@ -106,6 +111,11 @@ async fn opens_merge_action(world: &mut World, key: String) {
 #[when(regex = r#"^the developer confirms the merge$"#)]
 async fn confirms_merge(world: &mut World) {
     world.run_tui_press("y").await;
+}
+
+#[when(regex = r#"^passuff restarts$"#)]
+async fn passuff_restarts(world: &mut World) {
+    world.run_tui_start().await;
 }
 
 #[when(regex = r#"^the head of "([^"]+)" changes to "([^"]+)"$"#)]
@@ -221,6 +231,17 @@ async fn own_merge_cleared(world: &mut World, key: String) {
         pull_request["own_merge"].as_bool(),
         Some(false),
         "own merge marker for {key}: {pull_request}"
+    );
+}
+
+#[then(regex = r#"^the merge result on "([^"]+)" is "([^"]+)"$"#)]
+async fn merge_result_on(world: &mut World, key: String, expected: String) {
+    let pull_request = pull_request_state(world, &key);
+    let reason = pull_request["merge_result"]["Failed"]["reason"].as_str();
+    assert_eq!(
+        reason,
+        Some(expected.as_str()),
+        "merge result for {key}: {pull_request}"
     );
 }
 

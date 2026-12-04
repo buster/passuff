@@ -177,6 +177,7 @@ pub struct ActivityDetail {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MergeConfirm {
+    pub watching_account: String,
     pub account: String,
     pub key: PullRequestKey,
     pub confirmed_head: String,
@@ -1424,7 +1425,8 @@ impl TuiApp {
                     let confirm = self.merge_confirm.take().expect("merge confirmation");
                     let strategy = confirm.strategies[confirm.selected];
                     return Ok(TuiAction::Merge(MergeRequest {
-                        account: confirm.account,
+                        watching_account: confirm.watching_account,
+                        acting_account: confirm.account,
                         key: confirm.key,
                         strategy,
                         confirmed_head: confirm.confirmed_head,
@@ -1644,6 +1646,7 @@ impl TuiApp {
                             let members = merge_members(&self.view, &pull_request);
                             self.status = None;
                             self.merge_confirm = Some(MergeConfirm {
+                                watching_account: pull_request.account.clone(),
                                 account: pull_request
                                     .default_acting_account
                                     .clone()

@@ -348,6 +348,42 @@ Feature: Pull request merge
     And  passuff runs one check
     Then  the transcript reports "Merged"
 
+  @givn.added @pull-request-merge
+  Scenario: A pending merge left by a previous run is reported unavailable
+    Given  a configured account "personal" with login "octo-personal"
+    And  an authored pull request "acme/api#42" by "octo-personal"
+    And  the watcher has already observed "acme/api#42"
+    And  a merge is pending on "acme/api#42"
+    When  passuff restarts
+    Then  the pending action on "acme/api#42" is cleared
+    And  the own merge marker on "acme/api#42" is cleared
+    And  the merge result on "acme/api#42" is "merge result unavailable"
+    When  the pull request "acme/api#42" becomes "merged"
+    And  passuff runs one check
+    Then  the transcript reports "Merged"
+
+  @givn.added @pull-request-merge
+  Scenario: The merge checks the head observed by the watching account
+    Given  a configured account "personal" with login "octo-personal"
+    And  a configured account "work" with login "octo-work"
+    And  an authored pull request "acme/api#42" by "octo-personal"
+    And  an authored pull request "acme/api#43" by "octo-work"
+    And  the watcher has already observed "acme/api#42"
+    And  the watcher has already observed "acme/api#43"
+    And  the head of "acme/api#42" is "1a2b3c"
+    And  the head of "acme/api#42" observed by "work" is "9d8e7f"
+    And  the review decision on "acme/api#42" is "approved"
+    And  the merge state on "acme/api#42" is "clean"
+    And  the repository "acme/api" allows "squash" and "rebase"
+    And  the account "personal" cannot write to "acme/api"
+    And  the account "work" can write to "acme/api"
+    And  GitHub reports the merge as "merged"
+    When  the developer opens the merge action for "acme/api#42"
+    Then  the TUI shows "acting account: work"
+    When  the developer confirms the merge
+    Then  the TUI reports "merged acme/api#42"
+    And  the merge request used head "1a2b3c"
+
   @e2e @givn.added @pull-request-merge
   Scenario: Developer merges an approved pull request from the inbox
     Given  a configured account "personal" with login "octo-personal"

@@ -176,10 +176,37 @@ Design: `design.md`.
 
 ## Batch 8: Third fresh rebuild
 
-- [ ] **Rebuild start: commit the corrected Specification and clean the action component**
-  - Design constraints: the base is the Batch 7 task record; `givn ise clean crates/passuff-core/src/action.rs`; fresh context.
-  - COMMIT: <hash> -- Batch: third-rebuild-base
+- [x] **Rebuild start: commit the base and clean the action component.**
+  - Design constraints: `Rebuild scope: component`, `Rebuild access: working-tree`, `Rebuild outcome: adopt`, `Rebuild execution: fresh context`; the boundary is `crates/passuff-core/src/action.rs`; the interface is `action_api.rs`; `givn ise clean crates/passuff-core/src/action.rs` after the base revision.
+  - [x] COMMIT: cfdb23c -- Batch: third-rebuild-base
 
-- [ ] **Rebuild verification: adopt the third fresh rebuild**
+- [x] **Rebuild verification: the third fresh rebuild was not adopted.**
+  - Design constraints: the rebuild passed every test but left the restart reconciliation unimplemented and the watching account ambiguous when several accounts watch the pull request; the gaps move to Batch 9 and the replacement waits for the fourth fresh rebuild.
+  - [x] COMMIT: cfdb23c -- Batch: third-rebuild-not-adopted
+
+## Batch 9: Spec gaps from the third rebuild
+
+- [ ] **Scenario: A pending merge left by a previous run is reported unavailable**
+  - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
+  - Design constraints: `reconcile_pending` settles every pending action at startup as `Failed "merge result unavailable"` and clears the pending action and the own-merge marker; a restart has no live poll to resume.
+  - [ ] COMMIT: <hash> -- Batch: third-rebuild-spec-gaps
+
+- [ ] **Scenario: The merge checks the head observed by the watching account**
+  - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
+  - Design constraints: `MergeRequest` carries the watching account and the acting account; the service reads the confirmed head and pending action from the watching account's observation and the write permission from the acting account's observations.
+  - [ ] COMMIT: <hash> -- Batch: third-rebuild-spec-gaps
+
+- [ ] **Fixture and wiring: per-account observation head, restart startup, and the watching account**
+  - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
+  - Design constraints: the fixture patches one account's observed head; `run_tui_start` mirrors the binary startup reconciliation; the TUI confirmation carries the watching account; the persisted merge result is asserted.
+  - [ ] COMMIT: <hash> -- Batch: third-rebuild-spec-gaps
+
+## Batch 10: Fourth fresh rebuild
+
+- [ ] **Rebuild start: commit the corrected Specification and clean the action component**
+  - Design constraints: the base is the Batch 9 commit; `givn ise clean crates/passuff-core/src/action.rs`; fresh context.
+  - [ ] COMMIT: <hash> -- Batch: fourth-rebuild-base
+
+- [ ] **Rebuild verification: adopt the fourth fresh rebuild**
   - Design constraints: the fresh subagent receives the change id, the updated Specification paths, the test commands, and `givn instructions ise`; no deleted code or design notes; `givn ise check --since <base>`; both levels.
-  - COMMIT: <hash> -- Batch: third-rebuild-adopt
+  - [ ] COMMIT: <hash> -- Batch: fourth-rebuild-adopt
