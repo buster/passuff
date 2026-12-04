@@ -235,30 +235,30 @@ Design: `design.md`.
 
 ## Batch 13: Spec gaps from the fifth rebuild
 
-- [ ] **Scenario: A review decision that changes after the overlay opens refuses the merge**
+- [x] **Scenario: A review decision that changes after the overlay opens refuses the merge**
   - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
   - Design constraints: the service rechecks the watching account's review decision at confirmation; a change to changes requested refuses before the request.
-  - [ ] COMMIT: <hash> -- Batch: fifth-rebuild-spec-gaps
+  - [x] COMMIT: 684c143 -- Batch: fifth-rebuild-spec-gaps
 
-- [ ] **Scenario: A merge state that changes after the overlay opens refuses the merge**
+- [x] **Scenario: A merge state that changes after the overlay opens refuses the merge**
   - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
   - Design constraints: the service rechecks the watching account's merge state at confirmation; a change to blocked refuses before the request.
-  - [ ] COMMIT: <hash> -- Batch: fifth-rebuild-spec-gaps
+  - [x] COMMIT: 684c143 -- Batch: fifth-rebuild-spec-gaps
 
-- [ ] **Scenario: A pull request that closes after the overlay opens refuses the merge**
+- [x] **Scenario: A pull request that closes after the overlay opens refuses the merge**
   - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
   - Design constraints: the service rechecks the watching account's open state at confirmation; a closed pull request refuses before the request.
-  - [ ] COMMIT: <hash> -- Batch: fifth-rebuild-spec-gaps
+  - [x] COMMIT: 684c143 -- Batch: fifth-rebuild-spec-gaps
 
-- [ ] **Assertion: the stacked result names the downstack member**
+- [x] **Assertion: the stacked result names the downstack member**
   - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
   - Design constraints: R7 requires the confirmation and result to name the selected member and the downstack members; the result status renders `merged <selected> (with <downstack>)`.
-  - [ ] COMMIT: <hash> -- Batch: fifth-rebuild-spec-gaps
+  - [x] COMMIT: 684c143 -- Batch: fifth-rebuild-spec-gaps
 
-- [ ] **Fixture: observed state change and post-overlay review, merge-state, and close steps**
+- [x] **Fixture: observed state change and post-overlay review, merge-state, and close steps**
   - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
   - Design constraints: the fixture patches `current.state` without a check, and the step definitions change the persisted observation after the overlay opens.
-  - [ ] COMMIT: <hash> -- Batch: fifth-rebuild-spec-gaps
+  - [x] COMMIT: 684c143 -- Batch: fifth-rebuild-spec-gaps
 
 ## Batch 14: Sixth fresh rebuild
 
