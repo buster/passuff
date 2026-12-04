@@ -41,7 +41,7 @@ The developer lists the inbox or marks activity read.
 - R4: `read --all` marks every activity record read and reports the number changed.
 - R5: Activity is recorded as one record per event, persists across restarts, and is capped at the 500 most recent records.
 - R6: Read state persists across restarts and is independent of notification delivery.
-- R7: A version-1 state loads with an empty history, preserves its watched pull requests, and is rewritten as version 2.
+- R7: A version-1 state loads with an empty history, preserves its watched pull requests, and is rewritten as version 3.
 - R8: A missing state file is an empty inbox and exit 0.
 - R9: The inbox, the status unread count, and the watched table show only pull requests whose involvement relations intersect the focus; a relation that is neither recorded nor derivable from the author leaves a pull request visible. Activity outside the focus is retained and appears when the focus widens.
 - R9: Recording history never replays a notification.
