@@ -1401,6 +1401,10 @@ if [ \"$1\" = \"auth\" ] && [ \"$2\" = \"token\" ]; then\n  shift 2\n  user=\"\"
         self.write_gateway.set_results(results);
     }
 
+    pub fn set_merge_gateway_failure(&self, reason: &str) {
+        self.write_gateway.set_failure(Some(reason.to_string()));
+    }
+
     pub fn merge_requests(&self) -> Vec<MergeRecord> {
         self.write_gateway.requests()
     }
@@ -1918,6 +1922,7 @@ pub struct MergeRecord {
 pub struct FakeWriteGateway {
     results: Arc<Mutex<VecDeque<MergeResult>>>,
     pending: Arc<Mutex<Option<String>>>,
+    failure: Arc<Mutex<Option<String>>>,
     requests: Arc<Mutex<Vec<MergeRecord>>>,
 }
 
@@ -1926,6 +1931,7 @@ impl Default for FakeWriteGateway {
         Self {
             results: Arc::new(Mutex::new(VecDeque::new())),
             pending: Arc::new(Mutex::new(None)),
+            failure: Arc::new(Mutex::new(None)),
             requests: Arc::new(Mutex::new(Vec::new())),
         }
     }
@@ -1939,6 +1945,10 @@ impl FakeWriteGateway {
 
     pub fn requests(&self) -> Vec<MergeRecord> {
         self.requests.lock().expect("merge requests").clone()
+    }
+
+    pub fn set_failure(&self, reason: Option<String>) {
+        *self.failure.lock().expect("merge failure") = reason;
     }
 
     fn next_result(&self) -> MergeResult {
@@ -1978,6 +1988,9 @@ impl GitHubWriteGateway for FakeWriteGateway {
                 expected_head: expected_head.to_string(),
                 stacked,
             });
+        if let Some(reason) = self.failure.lock().expect("merge failure").clone() {
+            return Err(GitHubError::Transport(reason));
+        }
         Ok(self.next_result())
     }
 
@@ -1988,6 +2001,9 @@ impl GitHubWriteGateway for FakeWriteGateway {
         _key: &PullRequestKey,
         _uuid: &str,
     ) -> Result<MergeResult, GitHubError> {
+        if let Some(reason) = self.failure.lock().expect("merge failure").clone() {
+            return Err(GitHubError::Transport(reason));
+        }
         Ok(self.next_result())
     }
 }

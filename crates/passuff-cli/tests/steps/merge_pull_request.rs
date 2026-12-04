@@ -135,3 +135,91 @@ async fn merge_request_not_sent(world: &mut World) {
         world.merge_requests()
     );
 }
+
+#[given(regex = r#"^the merge gateway will fail with "([^"]+)"$"#)]
+async fn merge_gateway_fails(world: &mut World, reason: String) {
+    world.set_merge_gateway_failure(&reason);
+}
+
+#[when(regex = r#"^a merge starts pending for "([^"]+)"$"#)]
+async fn merge_becomes_pending(world: &mut World, key: String) {
+    world.set_pending_merge(&key);
+}
+
+#[then(regex = r#"^the merge request used strategy "([^"]+)"$"#)]
+async fn merge_request_strategy(world: &mut World, strategy: String) {
+    let request = world
+        .merge_requests()
+        .last()
+        .cloned()
+        .expect("merge request");
+    assert_eq!(
+        request.strategy.label(),
+        strategy,
+        "merge strategy {:?}",
+        request.strategy
+    );
+}
+
+#[then(regex = r#"^the merge request used head "([^"]+)"$"#)]
+async fn merge_request_head(world: &mut World, head: String) {
+    let request = world
+        .merge_requests()
+        .last()
+        .cloned()
+        .expect("merge request");
+    assert_eq!(request.expected_head, head);
+}
+
+#[then(regex = r#"^the merge request used the async channel$"#)]
+async fn merge_request_async(world: &mut World) {
+    let request = world
+        .merge_requests()
+        .last()
+        .cloned()
+        .expect("merge request");
+    assert!(request.stacked, "expected the async merge channel");
+}
+
+#[then(regex = r#"^the merge request used the synchronous channel$"#)]
+async fn merge_request_sync(world: &mut World) {
+    let request = world
+        .merge_requests()
+        .last()
+        .cloned()
+        .expect("merge request");
+    assert!(!request.stacked, "expected the synchronous merge channel");
+}
+
+fn pull_request_state(world: &World, key: &str) -> serde_json::Value {
+    let state = world.state_json();
+    state["accounts"]
+        .as_object()
+        .and_then(|accounts| {
+            accounts
+                .values()
+                .find_map(|account| account["pull_requests"].get(key).cloned())
+        })
+        .unwrap_or_else(|| panic!("missing pull request {key} in {state}"))
+}
+
+#[then(regex = r#"^the pending action on "([^"]+)" is (cleared|present)$"#)]
+async fn pending_action_state(world: &mut World, key: String, expected: String) {
+    let pull_request = pull_request_state(world, &key);
+    let pending = !pull_request["pending_action"].is_null();
+    assert_eq!(
+        pending,
+        expected == "present",
+        "pending action state for {key}: {pull_request}"
+    );
+}
+
+#[then(regex = r#"^the own merge marker on "([^"]+)" is cleared$"#)]
+async fn own_merge_cleared(world: &mut World, key: String) {
+    let pull_request = pull_request_state(world, &key);
+    assert_eq!(
+        pull_request["own_merge"].as_bool(),
+        Some(false),
+        "own merge marker for {key}: {pull_request}"
+    );
+}

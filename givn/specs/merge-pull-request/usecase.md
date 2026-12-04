@@ -56,6 +56,7 @@ The developer confirms a merge on a watched pull request.
 - 3b. GitHub accepts an asynchronous merge: passuff records pending, polls the result, and reports merged, enqueued, or failed; protects R8.
 - 3c. The asynchronous result is unavailable after its retention window or a restart: passuff reports the result unavailable and reconciles from the next observation; protects the minimal guarantee.
 - 3d. A downstack member cannot merge: GitHub reports the group failure; passuff reports the failure and the affected members; protects R7.
+- 3e. The write request or the result poll fails: passuff records failed with the reason, clears the pending action and the own-merge marker, and reports the failure; protects R8 and R9.
 - 4a. The next observation reports the merge: passuff records the state change read and suppresses the notification; protects R9.
 - 4b. The developer merges the pull request outside passuff: the existing state-change notification applies; protects R9.
 
@@ -63,7 +64,7 @@ The developer confirms a merge on a watched pull request.
 
 - R1: Merge is available only on a watched, visible, open pull request whose review decision is approved and whose merge state is clean.
 - R2: The offered strategies are squash and rebase, filtered by the repository's allowed methods; merge commit is not offered; if neither squash nor rebase is allowed, merge is unavailable.
-- R3: The acting account is chosen from configured accounts that can write to the repository; the account that watches the pull request is preselected when it can write.
+- R3: The acting account is chosen from configured accounts that can write to the repository; the account that watches the pull request is preselected when it can write. The acting account may differ from the account that watches the pull request; the request uses the acting account's credential and the watched pull request's observation.
 - R4: The developer confirms the pull request, acting account, strategy, and confirmed head; the request carries the confirmed head.
 - R5: A confirmed head that no longer matches the observed head is refused before the request; GitHub also refuses a head that changes before the merge runs.
 - R6: A pending action blocks another action on the same pull request.
@@ -72,6 +73,7 @@ The developer confirms a merge on a watched pull request.
 - R9: A merge requested through the inbox is recorded read and does not notify; a merge performed outside passuff remains a state change that notifies.
 - R10: The action never approves, comments on, closes, reopens, or edits the pull request, and never bypasses branch protection.
 - R11: A read-only acting account leaves the action unavailable with a reported reason; it does not fail silently.
+- R12: A failure to resolve the acting account's credential, to send the write request, or to read a pending result is a failed result with the reason; it clears the pending action and the own-merge marker, and a later external merge notifies.
 
 ## Examples
 
@@ -86,8 +88,9 @@ The developer confirms a merge on a watched pull request.
 ## Minimal guarantee
 
 No merge is requested without an approved and clean condition and a confirmed
-head; a refused or failed request leaves the pull request unchanged and reports
-the reason; no pending action remains open after a final result.
+head; a refused or failed request leaves the pull request unchanged, reports the
+reason, and leaves no pending action or own-merge marker; no pending action
+remains open after a final result.
 
 ## Success guarantee
 

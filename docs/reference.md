@@ -317,7 +317,8 @@ The result is `merged`, `enqueued`, `pending`, `failed: <reason>`,
 asynchronous result is polled to a final result. A merge requested through the
 inbox is recorded read and does not notify; a merge performed outside passuff
 still notifies. The action never approves, comments, closes, edits, or bypasses
-branch protection.
+branch protection. A credential, write, or result-read error is reported as
+failed with the reason; it clears the pending action and the own-merge marker.
 
 ## GitHub GraphQL contract
 

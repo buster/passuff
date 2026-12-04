@@ -44,6 +44,7 @@
 | R-038 | A merge request can act on a stale head if the confirmation is not pinned. | Low | High | The confirmed head is carried in the request; the action service rechecks the observed head, and GitHub refuses a changed head. |
 | R-039 | An asynchronous merge result can be lost after the retention window or a restart. | Low | Medium | The pending action is persisted; the next observation reconciles the terminal state; the result is reported as pending or unavailable. |
 | R-040 | A stacked merge affects several pull requests at once. | Medium | Medium | The confirmation and result name the selected member and every open downstack member; the asynchronous merge is atomic. |
+| R-041 | A credential, write, or result-poll error can leave a pending action and own-merge marker. | Low | High | The action service maps every such error to a failed result, clears both records, and the component scenarios assert a later external merge notifies. |
 
 ## Technical debt
 

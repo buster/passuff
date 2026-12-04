@@ -119,3 +119,40 @@ Design: `design.md`.
 - [x] **Rebuild verification: adopt the fresh rebuild.**
   - Design constraints: start the fresh subagent with the change id, the Specification paths (`givn/specs/merge-pull-request/usecase.md`, the delta feature, the retained `givn/specs/**`), the test commands (`./scripts/verify.sh` and `./scripts/verify.sh --e2e`), and the reference to `givn instructions ise`; run `givn ise check --since <base-revision>`; adopt the replacement.
   - [x] COMMIT: 746c0f9 -- Batch: rebuild-adopt
+
+## Batch 6: Spec gap and component conversion
+
+- [ ] **Scenario: A writer account merges a pull request watched by another account**
+  - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
+  - Design constraints: the acting account may differ from the watching account; the service finds the owner and checks the acting account's repository write permission.
+  - COMMIT: <hash> -- Batch: spec-gap-and-component-conversion
+
+- [ ] **Scenario: The merge request carries the confirmed strategy and head**
+  - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
+  - Design constraints: the gateway request records `strategy`, `expected_head`, and `stacked`; the pending action clears on a final result.
+  - COMMIT: <hash> -- Batch: spec-gap-and-component-conversion
+
+- [ ] **Scenario: A pending action that appears after the overlay opens refuses the merge**
+  - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
+  - Design constraints: the service rechecks the pending action on confirmation, not only the TUI pre-check; the request is not sent.
+  - COMMIT: <hash> -- Batch: spec-gap-and-component-conversion
+
+- [ ] **Scenario: A failed merge clears the pending action and a later external merge notifies**
+  - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
+  - Design constraints: `record_result` clears `pending_action` and `own_merge` on `Failed`; a later external merge notifies.
+  - COMMIT: <hash> -- Batch: spec-gap-and-component-conversion
+
+- [ ] **Scenario: A write failure is reported as failed and does not suppress a later notification**
+  - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
+  - Design constraints: a credential, gateway, or poll error becomes `MergeResult::Failed`; it is recorded, clears the pending action and own-merge marker, and a later external merge notifies.
+  - COMMIT: <hash> -- Batch: spec-gap-and-component-conversion
+
+- [ ] **Assertion: the stacked merge uses the async channel**
+  - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
+  - Design constraints: the fake gateway records `stacked`; the stack scenario asserts the async channel.
+  - COMMIT: <hash> -- Batch: spec-gap-and-component-conversion
+
+- [ ] **Conversion: remove the six action.rs unit tests and cover their contracts in the component scenarios**
+  - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
+  - Design constraints: the component scenarios cover the gate, pending race, request shape, stack channel, failed cleanup, and poll result; `action.rs` has no `#[cfg(test)]` module.
+  - COMMIT: <hash> -- Batch: spec-gap-and-component-conversion

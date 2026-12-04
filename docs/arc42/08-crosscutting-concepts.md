@@ -204,7 +204,9 @@ before GitHub is contacted. Standalone merges use the GraphQL merge mutation;
 stacks use the asynchronous REST merge endpoint and poll the result. A merge
 requested through the inbox is recorded read and does not notify; a merge
 performed elsewhere still notifies. The write path never approves, comments,
-closes, edits, or bypasses branch protection.
+closes, edits, or bypasses branch protection. A credential, write, or
+result-poll error becomes a failed result: the pending action and the
+own-merge marker are cleared, and a later external merge notifies.
 
 ## Security
 

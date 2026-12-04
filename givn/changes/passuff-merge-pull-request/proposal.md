@@ -98,6 +98,14 @@ the branch update change and does not intersect this change.
 | Q7 own-merge notification | answered | Seed accepted decisions; `questions.md` Q7: record read and do not notify when passuff requested it. |
 | Q2 branch update meaning | out of scope | Owned by `passuff-update-pull-request-branch`. |
 
+## Rebuild finding
+
+- Outcome: `spec gap`
+- Artifact: `givn/specs/merge-pull-request/usecase.md` (R8, R12, extension 3e)
+  and the delta feature's failure scenarios. The Specification did not state
+  that a credential, write, or result-poll error is a `failed` result that
+  clears the pending action and the own-merge marker.
+
 ## Open Questions
 
 None. The seed decisions and the confirmed use case close every question; the

@@ -103,7 +103,11 @@ The observation stores GitHub's `reviewDecision`, `mergeStateStatus`,
 `viewerPermission`, and repository merge settings. The action service validates
 the approved-and-clean condition, the confirmed head, the allowed strategy, the
 pending action, and the write permission from the persisted observation before
-sending a request. A missing observation field is a refusal, never a silent
+sending a request. The acting account may differ from the account that watches
+the pull request: the service finds the owner of the watched pull request (the
+acting account first, otherwise any account whose observation holds it) and
+checks the acting account's write permission across that account's observations
+for the repository. A missing observation field is a refusal, never a silent
 pass.
 
 ### Decides D4 (seed Q7): the own-merge marker suppresses one notification
@@ -112,8 +116,9 @@ The action service sets `own_merge = true` on the Watched Pull Request when it
 requests a merge and records the result. The classifier treats a state change
 to merged with `own_merge = true` as silent: it records the activity read and
 produces no notification. A merge performed outside passuff leaves the marker
-false and still notifies. The marker clears when the state change is recorded.
-A reopen clears it with the existing reopen rule.
+false and still notifies. The marker clears when the state change is recorded,
+and a failed result, including a credential, write, or poll error, clears it. A
+reopen clears it with the existing reopen rule.
 
 ### Decides D5 (seed Q4, Q5): the terminal confirmation is one overlay
 
@@ -128,10 +133,11 @@ overlay with a status line and refreshes the inbox.
 ### Decides D6 (seed Q5): the result set is finite
 
 The status line renders `merged`, `enqueued`, `pending`, `failed: <reason>`,
-`merge refused: <reason>`, or `merge unavailable: <reason>`. A pending
-asynchronous merge is polled with a bounded interval and the final result is
-reported; a pending result that outlives the poll window stays pending and the
-next observation reconciles it.
+`merge refused: <reason>`, or `merge unavailable: <reason>`. A credential,
+write, or poll error is a `failed` result with the reason. A pending
+asynchronous merge is polled for five attempts of one second; a pending result
+that outlives the poll window stays pending and the next observation reconciles
+it.
 
 ## GitHub Observation
 
@@ -160,16 +166,23 @@ merge(account: &str, key: &PullRequestKey, strategy: MergeStrategy, confirmed_he
 
 The implementation:
 
-1. Load the state and find the watched pull request under the acting account.
+1. Load the state and find the owner of the watched pull request (the acting
+   account first, otherwise any account whose observation holds it). Check the
+   acting account's write permission across its observations for the repository.
 2. Refuse when the pull request is not open, the review decision is not
    approved, the merge state is not clean, the strategy is not allowed, a
    pending action exists, the confirmed head differs from the observed head, or
-   the account permission is not a writer.
-3. Save `pending_action = Merge { strategy, confirmed_head }` and
+   the acting account cannot write.
+3. Resolve the acting account's credential. A credential error records a
+   `failed` result on the owner and returns it.
+4. Save `pending_action = Merge { strategy, confirmed_head }` and
    `own_merge = true`.
-4. Resolve the acting account's credential and call `GitHubWriteGateway::merge`.
-5. Record the result; keep `pending_action` only while the result is pending;
-   clear it on merged, enqueued, or failed. Return the result.
+5. Call `GitHubWriteGateway::merge`; a gateway or poll error becomes a `failed`
+   result with the reason.
+6. Record the result on the owner; keep `pending_action` only while the result
+   is pending; clear it on merged, enqueued, or failed; a failed result also
+   clears `own_merge`. Poll at most five times, one second apart. Return the
+   result.
 
 `GitHubWriteGateway`:
 
@@ -243,6 +256,9 @@ implementation replaces each with the assertion.
 The merge boundary must cover:
 
 - wrong account or missing write permission (`403`/`404`);
+- a credential failure, a write-gateway timeout or transport failure, and a
+  result-poll failure: each becomes a `failed` result, clears the pending
+  action and the own-merge marker, and preserves a later external notification;
 - a head that changes between confirmation and request (`409`/`422`);
 - branch protection or required checks (`405`/`422`);
 - a disabled merge method;
@@ -295,15 +311,16 @@ scenarios drive the local refusal and the result mapping.
 |---|---|---|
 | R1 approved and clean | observation fields + action gate | "Developer merges an approved pull request from the inbox" |
 | R2 squash and rebase filtered | allowed merge methods + `s` cycle | strategy outline (component) |
-| R3 acting account from writers | `viewerPermission` + `acting_accounts` | read-only account scenarios (component) |
+| R3 acting account from writers | `viewerPermission` + `acting_accounts`; the acting account may differ from the watching account | read-only account scenarios; "A writer account merges a pull request watched by another account" |
 | R4 confirmed head | `MergeConfirm` + request head | e2e scenario |
 | R5 changed head refused | action gate before the request | "A changed head refuses the merge before the request" |
-| R6 pending action | state `pending_action` | "A pending action blocks another merge" |
+| R6 pending action | state `pending_action` | "A pending action blocks another merge"; "A pending action that appears after the overlay opens refuses the merge" |
 | R7 stacked merge | stack members + REST merge-async | "A stacked merge names the downstack members" |
-| R8 five-state result | `MergeResult` + status line | result outline; e2e scenario |
+| R8 five-state result | `MergeResult` + status line | result outline; e2e scenario; "A failed merge clears the pending action and a later external merge notifies" |
 | R9 own merge read, outside merge notifies | `own_merge` marker + classifier | "A merge requested through the inbox is recorded read and does not notify"; "A merge performed outside passuff still notifies" |
 | R10 no other mutation | only the merge method on the interface | design boundary |
 | R11 read-only account unavailable | permission gate + reason | "A read-only account with no writer leaves merge unavailable" |
+| R12 credential, write, or poll failure | errors become `failed`; pending and own-merge marker cleared | "A write failure is reported as failed and does not suppress a later notification" |
 
 ## Interaction Coverage Matrix
 
