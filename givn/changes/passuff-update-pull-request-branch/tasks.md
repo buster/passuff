@@ -22,30 +22,30 @@ Design: `design.md`.
 
 ## Batch 1: Update availability and confirmation
 
-- [ ] **Scenario: A behind pull request offers the two update methods**
+- [x] **Scenario: A behind pull request offers the two update methods**
   - Owning use case: `givn/specs/update-pull-request-branch/usecase.md`.
   - Design constraints: add `BranchUpdateMethod`; `PullRequestView` carries the merge state and acting accounts; `TuiApp` opens the update overlay on `u`; `s` cycles the methods; `y` returns `TuiAction::UpdateBranch`; the overlay shows `Update acme/api#42`, `acting account: personal`, `rebase`, `merge base into branch`, and `head 1a2b3c`.
-  - [ ] COMMIT: <hash> -- Batch: branch-update-availability
+  - [x] COMMIT: 55c128aba2c5f8cd5ebfb380175b73bd041eb949 -- Batch: branch-update-availability
 
-- [ ] **Scenario: A pull request that is not behind does not offer the update**
+- [x] **Scenario: A pull request that is not behind does not offer the update**
   - Owning use case: `givn/specs/update-pull-request-branch/usecase.md`.
   - Design constraints: the status line renders `update unavailable: merge state <state>`; the overlay does not open.
-  - [ ] COMMIT: <hash> -- Batch: branch-update-availability
+  - [x] COMMIT: 55c128aba2c5f8cd5ebfb380175b73bd041eb949 -- Batch: branch-update-availability
 
-- [ ] **Scenario: A read-only watching account leaves the update to another writer**
+- [x] **Scenario: A read-only watching account leaves the update to another writer**
   - Owning use case: `givn/specs/update-pull-request-branch/usecase.md`.
   - Design constraints: `viewerPermission` `WRITE`, `MAINTAIN`, and `ADMIN` are writers; `acting_accounts` collects writers from every account's observation; the watching account is the default only when it is a writer; the overlay shows `acting account: work`.
-  - [ ] COMMIT: <hash> -- Batch: branch-update-availability
+  - [x] COMMIT: 55c128aba2c5f8cd5ebfb380175b73bd041eb949 -- Batch: branch-update-availability
 
-- [ ] **Scenario: A read-only account with no writer leaves the update unavailable**
+- [x] **Scenario: A read-only account with no writer leaves the update unavailable**
   - Owning use case: `givn/specs/update-pull-request-branch/usecase.md`.
   - Design constraints: the status line renders `update unavailable: no acting account`; no request is sent.
-  - [ ] COMMIT: <hash> -- Batch: branch-update-availability
+  - [x] COMMIT: 55c128aba2c5f8cd5ebfb380175b73bd041eb949 -- Batch: branch-update-availability
 
-- [ ] **Scenario: A pending action blocks another update**
+- [x] **Scenario: A pending action blocks another update**
   - Owning use case: `givn/specs/update-pull-request-branch/usecase.md`.
   - Design constraints: `pending_action` is read from the watched observation; the status line renders `update unavailable: a merge is pending`; the overlay does not open.
-  - [ ] COMMIT: <hash> -- Batch: branch-update-availability
+  - [x] COMMIT: 55c128aba2c5f8cd5ebfb380175b73bd041eb949 -- Batch: branch-update-availability
 
 ## Batch 2: Update execution, gate, and result
 

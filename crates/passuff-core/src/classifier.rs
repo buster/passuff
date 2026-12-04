@@ -262,7 +262,7 @@ pub fn classify(
                 previous.current.pending_action.clone()
             },
             merge_result: previous.current.merge_result.clone(),
-            branch_update_result: None,
+            branch_update_result: previous.current.branch_update_result.clone(),
             own_merge,
         },
     }

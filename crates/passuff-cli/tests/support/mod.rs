@@ -1535,6 +1535,30 @@ if [ \"$1\" = \"auth\" ] && [ \"$2\" = \"token\" ]; then\n  shift 2\n  user=\"\"
         });
     }
 
+    pub fn set_pending_branch_update(&mut self, key: &str) {
+        self.patch_state(|state| {
+            for account in state.accounts.values_mut() {
+                if let Some(pull_request) = account.pull_requests.get_mut(key) {
+                    let action = PendingAction::UpdateBranch {
+                        method: BranchUpdateMethod::Rebase,
+                        confirmed_head: pull_request.current.head_oid.clone(),
+                    };
+                    pull_request.pending_action = Some(action.clone());
+                    pull_request.current.pending_action = Some(action);
+                    pull_request.branch_update_result = None;
+                    pull_request.current.branch_update_result = None;
+                }
+            }
+        });
+    }
+
+    pub async fn observe_updated_pull_request(&mut self, key: &str, head: &str) {
+        if let Some(pull_request) = self.pull_requests.get_mut(key) {
+            pull_request.head_oid = head.to_string();
+        }
+        self.run_check_internal().await;
+    }
+
     pub async fn press_many(&mut self, key: &str, count: usize) {
         for _ in 0..count {
             self.run_tui_press(key).await;

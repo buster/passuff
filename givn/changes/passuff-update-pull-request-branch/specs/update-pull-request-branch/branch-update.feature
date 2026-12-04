@@ -54,7 +54,7 @@ Feature: Pull request branch update
     Then  the TUI reports "update unavailable: no acting account"
     And  the TUI does not show "Update acme/api#42"
 
-  @givn.added @wip
+  @givn.added
   Scenario: A changed head refuses the update before the request
     Given  a configured account "personal" with login "octo-personal"
     And  an authored pull request "acme/api#42" by "octo-personal"
@@ -79,7 +79,7 @@ Feature: Pull request branch update
     When  the developer opens the branch update action for "acme/api#42"
     Then  the TUI reports "update unavailable: a merge is pending"
 
-  @givn.added @wip
+  @givn.added
   Scenario: A pending action that appears after the overlay opens refuses the update
     Given  a configured account "personal" with login "octo-personal"
     And  an authored pull request "acme/api#42" by "octo-personal"
@@ -94,7 +94,7 @@ Feature: Pull request branch update
     And  the branch update request was not sent
     And  the pending action on "acme/api#42" is present
 
-  @givn.added @wip
+  @givn.added
   Scenario: A merge state that changes after the overlay opens refuses the update
     Given  a configured account "personal" with login "octo-personal"
     And  an authored pull request "acme/api#42" by "octo-personal"
@@ -108,7 +108,7 @@ Feature: Pull request branch update
     Then  the TUI reports "update refused: merge state clean"
     And  the branch update request was not sent
 
-  @givn.added @wip
+  @givn.added
   Scenario: A pull request that closes after the overlay opens refuses the update
     Given  a configured account "personal" with login "octo-personal"
     And  an authored pull request "acme/api#42" by "octo-personal"
@@ -122,7 +122,7 @@ Feature: Pull request branch update
     Then  the TUI reports "update refused: pull request closed"
     And  the branch update request was not sent
 
-  @givn.added @wip
+  @givn.added
   Scenario: A read-only acting account cannot update after the overlay opens
     Given  a configured account "personal" with login "octo-personal"
     And  an authored pull request "acme/api#42" by "octo-personal"
@@ -137,7 +137,7 @@ Feature: Pull request branch update
     And  the branch update request was not sent
     And  the pending action on "acme/api#42" is cleared
 
-  @givn.added @wip
+  @givn.added
   Scenario Outline: The chosen update method is sent
     Given  a configured account "personal" with login "octo-personal"
     And  an authored pull request "acme/api#42" by "octo-personal"
@@ -158,7 +158,7 @@ Feature: Pull request branch update
       | rebase |
       | merge base into branch |
 
-  @givn.added @wip
+  @givn.added
   Scenario: An update failure reports the reason and clears the pending action
     Given  a configured account "personal" with login "octo-personal"
     And  an authored pull request "acme/api#42" by "octo-personal"
@@ -173,7 +173,7 @@ Feature: Pull request branch update
     And  the pending action on "acme/api#42" is cleared
     And  the observed head of "acme/api#42" is "1a2b3c"
 
-  @givn.added @wip
+  @givn.added
   Scenario: A pending update left by a previous run is reported failed
     Given  a configured account "personal" with login "octo-personal"
     And  an authored pull request "acme/api#42" by "octo-personal"
@@ -185,7 +185,7 @@ Feature: Pull request branch update
     Then  the pending action on "acme/api#42" is cleared
     And  the branch update result on "acme/api#42" is "branch update result unavailable"
 
-  @givn.added @wip
+  @givn.added
   Scenario: A branch update changes the head without a notification
     Given  a configured account "personal" with login "octo-personal"
     And  an authored pull request "acme/api#42" by "octo-personal"
