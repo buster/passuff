@@ -102,10 +102,10 @@ Design: `design.md`.
 
 ## Rebuild batch
 
-- [ ] **Rebuild start: commit the base and clean the action component.**
+- [x] **Rebuild start: commit the base and clean the action component.**
   - Design constraints: `Rebuild scope: component`, `Rebuild access: working-tree`, `Rebuild outcome: adopt`, `Rebuild execution: fresh context`; the boundary is `crates/passuff-core/src/action.rs`; the interface is `action_api.rs`; run `givn ise clean crates/passuff-core/src/action.rs` after committing the base revision.
-  - COMMIT: <hash> -- Batch: rebuild-base
+  - COMMIT: e1890b6 -- Batch: rebuild-base
 
-- [ ] **Rebuild verification: adopt the fresh rebuild.**
+- [x] **Rebuild verification: adopt the fresh rebuild.**
   - Design constraints: start the fresh subagent with the change id, the Specification paths (`givn/specs/merge-pull-request/usecase.md`, the delta feature, the retained `givn/specs/**`), the test commands (`./scripts/verify.sh` and `./scripts/verify.sh --e2e`), and the reference to `givn instructions ise`; run `givn ise check --since <base-revision>`; adopt the replacement.
-  - COMMIT: <hash> -- Batch: rebuild-adopt
+  - COMMIT: 746c0f9 -- Batch: rebuild-adopt
