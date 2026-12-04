@@ -384,6 +384,27 @@ Feature: Pull request merge
     Then  the TUI reports "merged acme/api#42"
     And  the merge request used head "1a2b3c"
 
+  @givn.added @pull-request-merge
+  Scenario: A merge as another writer does not notify any watching account
+    Given  a configured account "personal" with login "octo-personal"
+    And  a configured account "work" with login "octo-work"
+    And  an authored pull request "acme/api#42" by "octo-personal"
+    And  the pull request "acme/api#42" is assigned to me
+    And  the watcher has already observed "acme/api#42"
+    And  the review decision on "acme/api#42" is "approved"
+    And  the merge state on "acme/api#42" is "clean"
+    And  the repository "acme/api" allows "squash" and "rebase"
+    And  the account "personal" cannot write to "acme/api"
+    And  the account "work" can write to "acme/api"
+    And  GitHub reports the merge as "merged"
+    When  the developer opens the merge action for "acme/api#42"
+    And  the developer confirms the merge
+    Then  the TUI reports "merged acme/api#42"
+    And  the merge request names "acme/api#42"
+    When  the watcher observes the merged pull request
+    Then  the transcript reports no notifications
+    And  the activity "Merged" is read
+
   @e2e @givn.added @pull-request-merge
   Scenario: Developer merges an approved pull request from the inbox
     Given  a configured account "personal" with login "octo-personal"

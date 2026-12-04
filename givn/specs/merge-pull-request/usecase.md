@@ -72,7 +72,7 @@ The developer confirms a merge on a watched pull request.
 - R6: A pending action blocks another action on the same pull request.
 - R7: A stacked merge follows GitHub's stack rule and includes every open downstack member; the confirmation and result name the selected member and the downstack members.
 - R8: The result is merged, enqueued, pending, refused, or failed, with a reason for a refusal or failure; pending is polled until a final result.
-- R9: A merge requested through the inbox is recorded read and does not notify; a merge performed outside passuff remains a state change that notifies.
+- R9: A merge requested through the inbox is recorded read on every account that watches the pull request and does not notify; a merge performed outside passuff remains a state change that notifies.
 - R10: The action never approves, comments on, closes, reopens, or edits the pull request, and never bypasses branch protection.
 - R11: A read-only acting account leaves the action unavailable with a reported reason; it does not fail silently.
 - R12: A failure to resolve the acting account's credential, to send the write request, or to read a pending result is a failed result with the reason; it clears the pending action and the own-merge marker, and a later external merge notifies.
@@ -92,6 +92,7 @@ The developer confirms a merge on a watched pull request.
 - A pending result outlives five one-second polls; the inbox records "merge result unavailable" and a later external merge notifies.
 - A merge is left pending when passuff stops; on the next start the pending action and own-merge marker clear, the merge result is "merge result unavailable", and the pull request can be merged again.
 - The personal and work accounts both watch `acme/api#42` with different observed heads; the developer merges the row the personal account sees as work, and the confirmed head comes from the personal observation.
+- The personal and work accounts both watch `acme/api#42`; the developer merges it as work, and neither observation notifies on the next check.
 
 ## Minimal guarantee
 

@@ -203,10 +203,32 @@ Design: `design.md`.
 
 ## Batch 10: Fourth fresh rebuild
 
-- [ ] **Rebuild start: commit the corrected Specification and clean the action component**
-  - Design constraints: the base is the Batch 9 commit; `givn ise clean crates/passuff-core/src/action.rs`; fresh context.
-  - [ ] COMMIT: <hash> -- Batch: fourth-rebuild-base
+- [x] **Rebuild start: commit the corrected Specification and clean the action component**
+  - Design constraints: the base is the Batch 9 task record; `givn ise clean crates/passuff-core/src/action.rs`; fresh context.
+  - [x] COMMIT: 06a4ef5 -- Batch: fourth-rebuild-base
 
-- [ ] **Rebuild verification: adopt the fourth fresh rebuild**
+- [x] **Rebuild verification: the fourth fresh rebuild was not adopted.**
+  - Design constraints: both scenario levels were green, but the result settled only the watching account's observation; the multi-account notification gap moves to Batch 11 and the replacement waits for the fifth fresh rebuild.
+  - [x] COMMIT: 06a4ef5 -- Batch: fourth-rebuild-not-adopted
+
+## Batch 11: Spec gap from the fourth rebuild
+
+- [ ] **Scenario: A merge as another writer does not notify any watching account**
+  - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
+  - Design constraints: the pending action and own-merge marker are recorded and settled on every account that watches the pull request, so a merge requested from one account's row suppresses the state-change notification on the other observations.
+  - [ ] COMMIT: <hash> -- Batch: fourth-rebuild-spec-gap
+
+- [ ] **Fix: record and settle the pending action on every observation of the pull request**
+  - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
+  - Design constraints: R6 and R9 apply to the pull request, not to the selected account; `record_pending` and `finish` iterate every account.
+  - [ ] COMMIT: <hash> -- Batch: fourth-rebuild-spec-gap
+
+## Batch 12: Fifth fresh rebuild
+
+- [ ] **Rebuild start: commit the corrected Specification and clean the action component**
+  - Design constraints: the base is the Batch 11 task record; `givn ise clean crates/passuff-core/src/action.rs`; fresh context.
+  - [ ] COMMIT: <hash> -- Batch: fifth-rebuild-base
+
+- [ ] **Rebuild verification: adopt the fifth fresh rebuild**
   - Design constraints: the fresh subagent receives the change id, the updated Specification paths, the test commands, and `givn instructions ise`; no deleted code or design notes; `givn ise check --since <base>`; both levels.
-  - [ ] COMMIT: <hash> -- Batch: fourth-rebuild-adopt
+  - [ ] COMMIT: <hash> -- Batch: fifth-rebuild-adopt

@@ -1,38 +1,32 @@
-//! Execution of a confirmed merge on a watched pull request.
-//!
-//! The action service rechecks the confirmed head, the pending action, and the
-//! acting account's write permission against the watching account's observation,
-//! records the pending action, sends the write request through the acting
-//! account's credential, polls a pending asynchronous result to a final result,
-//! and records that result. A pending action left by a previous run has no live
-//! result to poll, so it settles as unavailable at startup.
+//! The pull request action service: rechecks a confirmed merge against the
+//! stored observations, records the pending action, performs the request through
+//! the acting account, and records the final result.
 
 use std::sync::Arc;
 use std::time::Duration;
 
 use async_trait::async_trait;
 use passuff_config::CoreConfig;
+use url::Url;
 
 use crate::action_api::{ActionError, MergeRequest, PullRequestActions};
 use crate::credential::CredentialSource;
 use crate::domain::{
-    AllowedMergeMethods, MergeResult, MergeStrategy, PendingAction, PullRequestKey,
+    MergeResult, MergeState, PendingAction, PrState, PullRequestKey, ReviewDecision,
     WatchedPullRequest, WatcherState,
 };
-use crate::github::GitHubWriteGateway;
+use crate::github::{GitHubError, GitHubWriteGateway};
 use crate::state::SnapshotStore;
 
-/// The number of poll attempts made after GitHub accepts an asynchronous
-/// merge.
-const MERGE_POLL_ATTEMPTS: usize = 5;
-
-/// The delay between two attempts at reading a pending merge result.
-const MERGE_POLL_INTERVAL: Duration = Duration::from_secs(1);
-
-/// The failed result recorded when a pending merge outlives the poll window.
+/// The failed reason reported when an asynchronous merge never settles.
 const MERGE_RESULT_UNAVAILABLE: &str = "merge result unavailable";
 
-/// Executes confirmed merges against GitHub and records their state.
+/// How many times an asynchronous merge result is polled.
+const MERGE_POLL_ATTEMPTS: u32 = 5;
+
+/// The interval between asynchronous merge result polls.
+const MERGE_POLL_INTERVAL: Duration = Duration::from_secs(1);
+
 pub struct ActionService {
     config: CoreConfig,
     store: Arc<dyn SnapshotStore>,
@@ -55,9 +49,12 @@ impl ActionService {
         }
     }
 
-    /// Settles actions left pending by a previous run. A restarted service has
-    /// no live result to poll, so each pending action becomes the failed result
-    /// "merge result unavailable" and its own-merge marker clears.
+    /// Report every pending action left by a previous run as unavailable.
+    ///
+    /// The merge result cannot be read back once the process that requested it
+    /// is gone, so the action is settled with the failed result and both the
+    /// pending action and the own-merge marker clear; the next observation
+    /// reconciles the pull request.
     pub async fn reconcile_pending(&self) -> Result<(), ActionError> {
         let mut state = self.store.load().await?;
         let mut changed = false;
@@ -68,15 +65,13 @@ impl ActionService {
                 {
                     continue;
                 }
-                let result = MergeResult::Failed {
-                    reason: MERGE_RESULT_UNAVAILABLE.to_string(),
-                };
                 pull_request.pending_action = None;
                 pull_request.current.pending_action = None;
-                pull_request.merge_result = Some(result.clone());
-                pull_request.current.merge_result = Some(result);
                 pull_request.own_merge = false;
                 pull_request.current.own_merge = false;
+                let unavailable = failed(MERGE_RESULT_UNAVAILABLE.to_string());
+                pull_request.merge_result = Some(unavailable.clone());
+                pull_request.current.merge_result = Some(unavailable);
                 changed = true;
             }
         }
@@ -85,28 +80,190 @@ impl ActionService {
         }
         Ok(())
     }
+
+    async fn poll_result(
+        &self,
+        token: &str,
+        graphql_url: &Url,
+        key: &PullRequestKey,
+        uuid: &str,
+    ) -> MergeResult {
+        let mut uuid = uuid.to_string();
+        for attempt in 1..=MERGE_POLL_ATTEMPTS {
+            if attempt > 1 {
+                tokio::time::sleep(MERGE_POLL_INTERVAL).await;
+            }
+            match self
+                .gateway
+                .poll_merge(token, graphql_url, key, &uuid)
+                .await
+            {
+                Ok(MergeResult::Pending { uuid: next }) => uuid = next,
+                Ok(result) => return result,
+                Err(error) => return failed(failure_reason(&error)),
+            }
+        }
+        failed(MERGE_RESULT_UNAVAILABLE.to_string())
+    }
+
+    /// Clear the pending action, settle the own-merge marker, and record the
+    /// final result on every account that watches the pull request.
+    async fn finish(
+        &self,
+        mut state: WatcherState,
+        key: &str,
+        result: MergeResult,
+    ) -> Result<MergeResult, ActionError> {
+        for account in state.accounts.values_mut() {
+            if let Some(watched) = account.pull_requests.get_mut(key) {
+                watched.pending_action = None;
+                watched.current.pending_action = None;
+                if !matches!(result, MergeResult::Merged | MergeResult::Enqueued) {
+                    watched.own_merge = false;
+                    watched.current.own_merge = false;
+                }
+                watched.merge_result = Some(result.clone());
+                watched.current.merge_result = Some(result.clone());
+            }
+        }
+        self.store.save(&state).await?;
+        Ok(result)
+    }
 }
 
-/// The observation a confirmed merge is checked against and sent with.
-#[derive(Debug, Clone)]
-struct MergeTarget {
-    node_id: String,
-    head_oid: String,
-    stacked: bool,
-    pending: bool,
-    allowed: AllowedMergeMethods,
+#[async_trait]
+impl PullRequestActions for ActionService {
+    async fn merge(&self, request: &MergeRequest) -> Result<MergeResult, ActionError> {
+        let mut state = self.store.load().await?;
+        let key = request.key.to_string();
+        let (node_id, stack) = {
+            let Some(watched) = watched(&state, request, &key) else {
+                return Ok(refused("not watched"));
+            };
+            if let Some(reason) = gate(&state, watched, request) {
+                return Ok(refused(reason));
+            }
+            (watched.node_id.clone(), watched.stack.clone())
+        };
+        let Some(acting) = self.config.accounts.get(&request.acting_account) else {
+            return Ok(refused("no acting account"));
+        };
+
+        record_pending(&mut state, &key, request);
+        self.store.save(&state).await?;
+
+        let token = match self.credentials.resolve(&acting.credential).await {
+            Ok(token) => token,
+            Err(error) => {
+                let result = failed(error.to_string());
+                return self.finish(state, &key, result).await;
+            }
+        };
+
+        // A pull request GitHub reports as a stack member merges through the
+        // asynchronous endpoint so GitHub applies the stack rule; a standalone
+        // pull request merges through the synchronous mutation.
+        let stacked = stack.is_some();
+        let mut result = match self
+            .gateway
+            .merge(
+                &token,
+                &acting.graphql_url,
+                &request.key,
+                &node_id,
+                request.strategy,
+                &request.confirmed_head,
+                stacked,
+            )
+            .await
+        {
+            Ok(result) => result,
+            Err(error) => failed(failure_reason(&error)),
+        };
+        if let MergeResult::Pending { uuid } = &result {
+            result = self
+                .poll_result(&token, &acting.graphql_url, &request.key, uuid)
+                .await;
+        }
+        self.finish(state, &key, result).await
+    }
 }
 
-impl MergeTarget {
-    fn from_watched(watched: &WatchedPullRequest) -> Self {
-        Self {
-            node_id: watched.node_id.clone(),
-            head_oid: watched.current.head_oid.clone(),
-            stacked: watched.stack.is_some(),
-            pending: watched.pending_action.is_some() || watched.current.pending_action.is_some(),
-            allowed: watched.allowed_merge_methods,
+fn watched<'a>(
+    state: &'a WatcherState,
+    request: &MergeRequest,
+    key: &str,
+) -> Option<&'a WatchedPullRequest> {
+    state
+        .accounts
+        .get(&request.watching_account)
+        .and_then(|account| account.pull_requests.get(key))
+}
+
+/// The reason the confirmed merge cannot proceed, checked against the watching
+/// account's observation and the acting account's write permission.
+fn gate(
+    state: &WatcherState,
+    pull_request: &WatchedPullRequest,
+    request: &MergeRequest,
+) -> Option<String> {
+    if pull_request.current.state != PrState::Open {
+        return Some(format!(
+            "pull request {}",
+            state_label(&pull_request.current.state)
+        ));
+    }
+    if pull_request.pending_action.is_some() || pull_request.current.pending_action.is_some() {
+        return Some("a merge is pending".to_string());
+    }
+    let current = &pull_request.current;
+    if current.review_decision != ReviewDecision::Approved {
+        return Some(format!(
+            "review decision {}",
+            current.review_decision.label()
+        ));
+    }
+    if current.merge_state != MergeState::Clean {
+        return Some(format!("merge state {}", current.merge_state.label()));
+    }
+    if !current.allowed_merge_methods.allows(request.strategy) {
+        return Some("no allowed strategy".to_string());
+    }
+    if current.head_oid != request.confirmed_head {
+        return Some("head changed".to_string());
+    }
+    if !can_write(state, &request.acting_account, &request.key.repository) {
+        return Some("no acting account".to_string());
+    }
+    None
+}
+
+fn record_pending(state: &mut WatcherState, key: &str, request: &MergeRequest) {
+    let action = PendingAction::Merge {
+        strategy: request.strategy,
+        confirmed_head: request.confirmed_head.clone(),
+    };
+    for account in state.accounts.values_mut() {
+        if let Some(watched) = account.pull_requests.get_mut(key) {
+            watched.pending_action = Some(action.clone());
+            watched.current.pending_action = Some(action.clone());
+            watched.own_merge = true;
+            watched.current.own_merge = true;
+            watched.merge_result = None;
+            watched.current.merge_result = None;
         }
     }
+}
+
+/// Whether the account's observations report write permission on the
+/// repository.
+fn can_write(state: &WatcherState, account: &str, repository: &str) -> bool {
+    state.accounts.get(account).is_some_and(|observations| {
+        observations.pull_requests.values().any(|pull_request| {
+            pull_request.repository.eq_ignore_ascii_case(repository)
+                && is_writer(&pull_request.current.viewer_permission)
+        })
+    })
 }
 
 fn is_writer(permission: &str) -> bool {
@@ -116,175 +273,30 @@ fn is_writer(permission: &str) -> bool {
     )
 }
 
-/// The watched pull request behind the key in the watching account's own
-/// observation.
-fn target_for(
-    state: &WatcherState,
-    watching_account: &str,
-    key: &PullRequestKey,
-) -> Option<MergeTarget> {
-    let entry = key.to_string();
-    let watched = state
-        .accounts
-        .get(watching_account)
-        .and_then(|account| account.pull_requests.get(&entry))?;
-    Some(MergeTarget::from_watched(watched))
-}
-
-/// True when the acting account's own observations report write permission for
-/// the repository.
-fn account_can_write(state: &WatcherState, account: &str, repository: &str) -> bool {
-    state.accounts.get(account).is_some_and(|record| {
-        record.pull_requests.values().any(|pull_request| {
-            pull_request.repository.eq_ignore_ascii_case(repository)
-                && is_writer(&pull_request.current.viewer_permission)
-        })
-    })
-}
-
-/// Records the pending action that pins the confirmed strategy and head.
-fn record_pending(
-    state: &mut WatcherState,
-    key: &PullRequestKey,
-    strategy: MergeStrategy,
-    confirmed_head: &str,
-) {
-    let entry = key.to_string();
-    let action = PendingAction::Merge {
-        strategy,
-        confirmed_head: confirmed_head.to_string(),
-    };
-    for account in state.accounts.values_mut() {
-        if let Some(pull_request) = account.pull_requests.get_mut(&entry) {
-            pull_request.pending_action = Some(action.clone());
-            pull_request.current.pending_action = Some(action.clone());
-            pull_request.own_merge = true;
-            pull_request.current.own_merge = true;
-        }
+fn state_label(state: &PrState) -> &'static str {
+    match state {
+        PrState::Open => "open",
+        PrState::Merged => "merged",
+        PrState::Closed => "closed",
     }
 }
 
-/// Records the final result and clears the pending action on every account that
-/// watches the pull request.
-fn settle(state: &mut WatcherState, key: &PullRequestKey, result: &MergeResult, own_merge: bool) {
-    let entry = key.to_string();
-    for account in state.accounts.values_mut() {
-        if let Some(pull_request) = account.pull_requests.get_mut(&entry) {
-            pull_request.pending_action = None;
-            pull_request.current.pending_action = None;
-            pull_request.merge_result = Some(result.clone());
-            pull_request.current.merge_result = Some(result.clone());
-            pull_request.own_merge = own_merge;
-            pull_request.current.own_merge = own_merge;
-        }
+fn refused(reason: impl Into<String>) -> MergeResult {
+    MergeResult::Refused {
+        reason: reason.into(),
     }
 }
 
-#[async_trait]
-impl PullRequestActions for ActionService {
-    async fn merge(&self, request: &MergeRequest) -> Result<MergeResult, ActionError> {
-        let MergeRequest {
-            watching_account,
-            acting_account,
-            key,
-            strategy,
-            confirmed_head,
-        } = request;
-        let Some(account_config) = self.config.accounts.get(acting_account) else {
-            return Ok(MergeResult::Refused {
-                reason: "no acting account".to_string(),
-            });
-        };
-        let mut state = self.store.load().await?;
+fn failed(reason: String) -> MergeResult {
+    MergeResult::Failed { reason }
+}
 
-        let Some(target) = target_for(&state, watching_account, key) else {
-            return Ok(MergeResult::Refused {
-                reason: "pull request is not watched".to_string(),
-            });
-        };
-        if target.pending {
-            return Ok(MergeResult::Refused {
-                reason: "a merge is pending".to_string(),
-            });
-        }
-        if target.head_oid != *confirmed_head {
-            return Ok(MergeResult::Refused {
-                reason: "head changed".to_string(),
-            });
-        }
-        if !target.allowed.allows(*strategy) {
-            return Ok(MergeResult::Refused {
-                reason: "merge strategy not allowed".to_string(),
-            });
-        }
-        if !account_can_write(&state, acting_account, &key.repository) {
-            return Ok(MergeResult::Refused {
-                reason: "no acting account".to_string(),
-            });
-        }
-
-        let token = match self.credentials.resolve(&account_config.credential).await {
-            Ok(token) => token,
-            Err(error) => {
-                let result = MergeResult::Failed {
-                    reason: error.to_string(),
-                };
-                settle(&mut state, key, &result, false);
-                self.store.save(&state).await?;
-                return Ok(result);
-            }
-        };
-
-        record_pending(&mut state, key, *strategy, confirmed_head);
-        self.store.save(&state).await?;
-
-        let mut result = match self
-            .gateway
-            .merge(
-                &token,
-                &account_config.graphql_url,
-                key,
-                &target.node_id,
-                *strategy,
-                confirmed_head,
-                target.stacked,
-            )
-            .await
-        {
-            Ok(result) => result,
-            Err(error) => MergeResult::Failed {
-                reason: error.to_string(),
-            },
-        };
-
-        let mut polls = 0;
-        while let MergeResult::Pending { uuid } = &result {
-            if polls >= MERGE_POLL_ATTEMPTS {
-                result = MergeResult::Failed {
-                    reason: MERGE_RESULT_UNAVAILABLE.to_string(),
-                };
-                break;
-            }
-            if polls > 0 {
-                tokio::time::sleep(MERGE_POLL_INTERVAL).await;
-            }
-            polls += 1;
-            let uuid = uuid.clone();
-            result = match self
-                .gateway
-                .poll_merge(&token, &account_config.graphql_url, key, &uuid)
-                .await
-            {
-                Ok(result) => result,
-                Err(error) => MergeResult::Failed {
-                    reason: error.to_string(),
-                },
-            };
-        }
-
-        let own_merge = matches!(result, MergeResult::Merged | MergeResult::Enqueued);
-        settle(&mut state, key, &result, own_merge);
-        self.store.save(&state).await?;
-        Ok(result)
+/// The reason a GitHub failure is reported with.
+fn failure_reason(error: &GitHubError) -> String {
+    match error {
+        GitHubError::Transport(message)
+        | GitHubError::Malformed(message)
+        | GitHubError::GraphQl(message) => message.clone(),
+        other => other.to_string(),
     }
 }
