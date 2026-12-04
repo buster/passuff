@@ -33,7 +33,7 @@ fn allowed_methods(value: &str) -> AllowedMergeMethods {
         match part.trim() {
             "squash" => methods.squash = true,
             "rebase" => methods.rebase = true,
-            "merge commit" => {}
+            "merge commit" => continue,
             other => panic!("unknown merge method {other}"),
         }
     }
