@@ -4,9 +4,9 @@ use std::collections::BTreeMap;
 use crossterm::event::{KeyCode, KeyEvent};
 use passuff_config::{AppConfig, ConfigError, CoreConfig};
 use passuff_core::{
-    excerpt, ActivityEvent, ActivityRecord, CoreError, InboxService, InboxView, MergeRequest,
-    MergeResult, MergeState, MergeStrategy, PrState, PullRequestKey, PullRequestView,
-    ReviewDecision,
+    excerpt, ActivityEvent, ActivityRecord, BranchUpdateMethod, BranchUpdateRequest,
+    BranchUpdateResult, CoreError, InboxService, InboxView, MergeRequest, MergeResult, MergeState,
+    MergeStrategy, PrState, PullRequestKey, PullRequestView, ReviewDecision,
 };
 use ratatui::backend::TestBackend;
 use ratatui::layout::{Alignment, Constraint, Layout, Rect};
@@ -56,6 +56,7 @@ pub enum TuiAction {
         request: MergeRequest,
         members: Vec<PullRequestKey>,
     },
+    UpdateBranch(BranchUpdateRequest),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -176,6 +177,16 @@ pub struct ActivityDetail {
     pub changes: Vec<ActivityRecord>,
     pub pull_request: Option<PullRequestView>,
     pub url: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UpdateConfirm {
+    pub watching_account: String,
+    pub account: String,
+    pub key: PullRequestKey,
+    pub confirmed_head: String,
+    pub methods: Vec<BranchUpdateMethod>,
+    pub selected: usize,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -896,6 +907,12 @@ fn pr_detail_lines(pull_request: &PullRequestView, width: usize) -> Vec<Line<'st
             )),
         ]));
     }
+    if let Some(result) = pull_request.branch_update_result.as_ref() {
+        lines.push(Line::from(vec![
+            label("Branch update: "),
+            value(branch_update_result_label(result)),
+        ]));
+    }
     lines.push(separator(width));
     lines.push(Line::from(vec![
         Span::raw("  "),
@@ -969,6 +986,24 @@ pub fn merge_unavailable(pull_request: &PullRequestView) -> Option<String> {
     None
 }
 
+/// The reason the branch update action is unavailable, or `None` when it can
+/// open.
+pub fn update_unavailable(pull_request: &PullRequestView) -> Option<String> {
+    if pull_request.state != PrState::Open {
+        return Some(format!("pull request {}", state_label(&pull_request.state)));
+    }
+    if pull_request.merge_state != MergeState::Behind {
+        return Some(format!("merge state {}", pull_request.merge_state.label()));
+    }
+    if pull_request.pending_action.is_some() {
+        return Some("a merge is pending".to_string());
+    }
+    if pull_request.default_acting_account.is_none() {
+        return Some("no acting account".to_string());
+    }
+    None
+}
+
 fn merge_members(view: &InboxView, pull_request: &PullRequestView) -> Vec<PullRequestKey> {
     let Some(stack) = pull_request.stack.as_ref() else {
         return vec![pull_request.key.clone()];
@@ -1023,6 +1058,23 @@ pub fn merge_result_status(
     }
 }
 
+/// The status line text for a branch update result.
+pub fn branch_update_result_status(key: &PullRequestKey, result: &BranchUpdateResult) -> String {
+    match result {
+        BranchUpdateResult::Updated => format!("updated {key}"),
+        BranchUpdateResult::Failed { reason } => format!("failed {key}: {reason}"),
+        BranchUpdateResult::Refused { reason } => format!("update refused: {reason}"),
+    }
+}
+
+fn branch_update_result_label(result: &BranchUpdateResult) -> String {
+    match result {
+        BranchUpdateResult::Updated => "updated".to_string(),
+        BranchUpdateResult::Failed { reason } => format!("failed: {reason}"),
+        BranchUpdateResult::Refused { reason } => format!("refused: {reason}"),
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Pane {
     Watched,
@@ -1050,6 +1102,7 @@ pub struct TuiApp {
     show_ignored: bool,
     save_prompt: bool,
     merge_confirm: Option<MergeConfirm>,
+    update_confirm: Option<UpdateConfirm>,
     viewport: StdCell<(u16, u16)>,
     popup_scroll: StdCell<u16>,
     pr_detail_scroll: StdCell<u16>,
@@ -1081,6 +1134,7 @@ impl TuiApp {
             show_ignored: false,
             save_prompt: false,
             merge_confirm: None,
+            update_confirm: None,
             viewport: StdCell::new((0, 0)),
             popup_scroll: StdCell::new(0),
             pr_detail_scroll: StdCell::new(0),
@@ -1459,6 +1513,32 @@ impl TuiApp {
             }
             return Ok(TuiAction::Continue);
         }
+        if self.update_confirm.is_some() {
+            match key.code {
+                KeyCode::Char('s') => {
+                    let confirm = self.update_confirm.as_mut().expect("update confirmation");
+                    if !confirm.methods.is_empty() {
+                        confirm.selected = (confirm.selected + 1) % confirm.methods.len();
+                    }
+                }
+                KeyCode::Char('y') | KeyCode::Char('Y') => {
+                    let confirm = self.update_confirm.take().expect("update confirmation");
+                    let method = confirm.methods[confirm.selected];
+                    return Ok(TuiAction::UpdateBranch(BranchUpdateRequest {
+                        watching_account: confirm.watching_account,
+                        acting_account: confirm.account,
+                        key: confirm.key,
+                        method,
+                        confirmed_head: confirm.confirmed_head,
+                    }));
+                }
+                KeyCode::Char('n') | KeyCode::Char('N') | KeyCode::Esc | KeyCode::Char('q') => {
+                    self.update_confirm = None;
+                }
+                _ => {}
+            }
+            return Ok(TuiAction::Continue);
+        }
         if let Some(selected) = self.settings {
             match key.code {
                 KeyCode::Esc | KeyCode::Char(',') | KeyCode::Char('q') => self.settings = None,
@@ -1729,6 +1809,33 @@ impl TuiApp {
                 }
                 Ok(TuiAction::Continue)
             }
+            KeyCode::Char('u') if self.focus == Pane::Watched => {
+                if let Some(pull_request) = self.selected_pull_request().cloned() {
+                    match update_unavailable(&pull_request) {
+                        Some(reason) => {
+                            self.status = Some(format!("update unavailable: {reason}"));
+                        }
+                        None => {
+                            self.status = None;
+                            self.update_confirm = Some(UpdateConfirm {
+                                watching_account: pull_request.account.clone(),
+                                account: pull_request
+                                    .default_acting_account
+                                    .clone()
+                                    .unwrap_or_default(),
+                                key: pull_request.key.clone(),
+                                confirmed_head: pull_request.head_oid.clone(),
+                                methods: vec![
+                                    BranchUpdateMethod::Rebase,
+                                    BranchUpdateMethod::MergeBase,
+                                ],
+                                selected: 0,
+                            });
+                        }
+                    }
+                }
+                Ok(TuiAction::Continue)
+            }
             KeyCode::Char('u') => {
                 self.unread_only = !self.unread_only;
                 self.selected = 0;
@@ -1857,6 +1964,7 @@ impl TuiApp {
                 ("↑↓", "move"),
                 ("enter", "detail"),
                 ("m", "merge"),
+                ("u", "update branch"),
                 (
                     "x",
                     if selected_ignored {
@@ -2161,6 +2269,9 @@ impl TuiApp {
         if self.merge_confirm.is_some() {
             self.render_merge_confirm(frame);
         }
+        if self.update_confirm.is_some() {
+            self.render_update_confirm(frame);
+        }
         if self.save_prompt {
             let area = frame.area();
             let width = 54.min(area.width.saturating_sub(2)).max(20);
@@ -2276,6 +2387,82 @@ impl TuiApp {
         frame.render_widget(Paragraph::new(hint), hint_area);
     }
 
+    fn render_update_confirm(&self, frame: &mut Frame) {
+        let Some(confirm) = self.update_confirm.as_ref() else {
+            return;
+        };
+        let area = frame.area();
+        let width = 66.min(area.width.saturating_sub(2)).max(30);
+        let height = 8.min(area.height.saturating_sub(2));
+        let rect = Rect::new(
+            area.width.saturating_sub(width) / 2,
+            area.height.saturating_sub(height) / 2,
+            width,
+            height,
+        );
+        let block = Block::bordered()
+            .title(Line::from(" Update branch ").style(theme::accent_bold()))
+            .border_style(theme::border());
+        let inner = block.inner(rect);
+        frame.render_widget(Clear, rect);
+        frame.render_widget(block, rect);
+        let method = confirm
+            .methods
+            .get(confirm.selected)
+            .copied()
+            .unwrap_or(BranchUpdateMethod::Rebase);
+        let available = confirm
+            .methods
+            .iter()
+            .map(|method| method.label())
+            .collect::<Vec<_>>()
+            .join(", ");
+        let lines = vec![
+            Line::from(vec![
+                Span::styled("Update ", theme::bright()),
+                Span::styled(confirm.key.to_string(), theme::accent_bold()),
+            ]),
+            Line::from(vec![
+                Span::styled("acting account: ", theme::dim()),
+                Span::styled(confirm.account.clone(), theme::bright()),
+            ]),
+            Line::from(vec![
+                Span::styled("method: ", theme::dim()),
+                Span::styled(method.label(), theme::gold_bold()),
+            ]),
+            Line::from(vec![
+                Span::styled("available: ", theme::dim()),
+                Span::styled(available, theme::body()),
+            ]),
+            Line::from(vec![
+                Span::styled("head ", theme::dim()),
+                Span::styled(confirm.confirmed_head.clone(), theme::bright()),
+            ]),
+        ];
+        let hint = Line::from(vec![
+            Span::styled("s", theme::key()),
+            Span::styled(" method   ", theme::dim()),
+            Span::styled("y", theme::key()),
+            Span::styled(" confirm   ", theme::dim()),
+            Span::styled("n", theme::key()),
+            Span::styled(" cancel", theme::dim()),
+        ]);
+        let content = Rect::new(
+            inner.x,
+            inner.y,
+            inner.width,
+            inner.height.saturating_sub(1),
+        );
+        let hint_area = Rect::new(
+            inner.x,
+            inner.y + inner.height.saturating_sub(1),
+            inner.width,
+            1,
+        );
+        frame.render_widget(Paragraph::new(lines), content);
+        frame.render_widget(Paragraph::new(hint), hint_area);
+    }
+
     fn render_settings(&self, frame: &mut Frame) {
         let Some(selected) = self.settings else {
             return;
@@ -2348,7 +2535,7 @@ impl TuiApp {
                 ("left/right", "filtered / all"),
                 ("s / S", "sort field / reverse"),
                 ("f / F", "filter activities to PR / stack"),
-                ("u", "unread activities only"),
+                ("u", "update branch"),
                 ("c / C", "clear filters / reset view"),
                 ("p", "watch scope"),
                 (",", "settings"),

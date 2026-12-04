@@ -14,7 +14,9 @@ use passuff::delivery::{build_delivery, mute_delivery, MutedDelivery, Notificati
 use passuff::live::{ObservationSession, ObservationUpdate};
 use passuff::scope::{ScopeEditor, ScopePicker};
 use passuff::sound::SystemSoundPlayer;
-use passuff::tui::{load_view, merge_result_status, TuiAction, TuiApp, TuiPreferences};
+use passuff::tui::{
+    branch_update_result_status, load_view, merge_result_status, TuiAction, TuiApp, TuiPreferences,
+};
 use passuff::{system_credentials, CliPorts, CliRuntime};
 use passuff_config::{AppConfig, ConfigLoader, WatchMode};
 use passuff_core::{
@@ -257,6 +259,7 @@ async fn main() {
                 "y" => KeyCode::Char('y'),
                 "n" => KeyCode::Char('n'),
                 "s" => KeyCode::Char('s'),
+                "u" => KeyCode::Char('u'),
                 "comma" => KeyCode::Char(','),
                 "space" => KeyCode::Char(' '),
                 other => {
@@ -444,6 +447,22 @@ async fn apply_action(
             match actions.merge(&request).await {
                 Ok(result) => {
                     app.set_status(Some(merge_result_status(&request.key, &result, &members)));
+                    let view_config = display_config(config, app.show_ignored());
+                    app.reload(inbox, &view_config.core)
+                        .await
+                        .map_err(|error| format!("passuff: state error: {error}"))?;
+                }
+                Err(error) => {
+                    app.set_status(Some(format!("failed {}: {error}", request.key)));
+                }
+            }
+            Ok(false)
+        }
+        TuiAction::UpdateBranch(request) => {
+            let actions = action_deps.service(config);
+            match actions.update_branch(&request).await {
+                Ok(result) => {
+                    app.set_status(Some(branch_update_result_status(&request.key, &result)));
                     let view_config = display_config(config, app.show_ignored());
                     app.reload(inbox, &view_config.core)
                         .await

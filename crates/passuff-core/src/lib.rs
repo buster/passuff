@@ -11,7 +11,7 @@ pub mod inbox;
 pub mod state;
 
 pub use action::ActionService;
-pub use action_api::{ActionError, MergeRequest, PullRequestActions};
+pub use action_api::{ActionError, BranchUpdateRequest, MergeRequest, PullRequestActions};
 pub use classifier::{classify, Classification, ClassifiedEvent};
 pub use credential::{CredentialError, CredentialSource, GhLogin, SystemCredentialSource};
 pub use cycle::PassuffCore;

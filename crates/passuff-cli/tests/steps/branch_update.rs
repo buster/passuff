@@ -13,8 +13,8 @@ async fn github_update_result(_world: &mut World, _result: String) {
 }
 
 #[when(regex = r#"^the developer opens the branch update action for "([^"]+)"$"#)]
-async fn opens_branch_update_action(_world: &mut World, _key: String) {
-    unimplemented!()
+async fn opens_branch_update_action(world: &mut World, key: String) {
+    world.open_branch_update_action(&key).await;
 }
 
 #[when(regex = r#"^the developer chooses the update method "([^"]+)"$"#)]

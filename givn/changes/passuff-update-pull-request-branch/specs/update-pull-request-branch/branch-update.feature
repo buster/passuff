@@ -1,7 +1,7 @@
 @givn.delta @pull-request-branch-update
 Feature: Pull request branch update
 
-  @givn.added @wip
+  @givn.added
   Scenario: A behind pull request offers the two update methods
     Given  a configured account "personal" with login "octo-personal"
     And  an authored pull request "acme/api#42" by "octo-personal"
@@ -16,7 +16,7 @@ Feature: Pull request branch update
     And  the TUI shows "merge base into branch"
     And  the TUI shows "head 1a2b3c"
 
-  @givn.added @wip
+  @givn.added
   Scenario: A pull request that is not behind does not offer the update
     Given  a configured account "personal" with login "octo-personal"
     And  an authored pull request "acme/api#42" by "octo-personal"
@@ -27,7 +27,7 @@ Feature: Pull request branch update
     Then  the TUI reports "update unavailable: merge state clean"
     And  the TUI does not show "Update acme/api#42"
 
-  @givn.added @wip
+  @givn.added
   Scenario: A read-only watching account leaves the update to another writer
     Given  a configured account "personal" with login "octo-personal"
     And  a configured account "work" with login "octo-work"
@@ -43,7 +43,7 @@ Feature: Pull request branch update
     Then  the TUI shows "acting account: work"
     And  the TUI does not show "acting account: personal"
 
-  @givn.added @wip
+  @givn.added
   Scenario: A read-only account with no writer leaves the update unavailable
     Given  a configured account "personal" with login "octo-personal"
     And  an authored pull request "acme/api#42" by "octo-personal"
@@ -68,7 +68,7 @@ Feature: Pull request branch update
     Then  the TUI reports "update refused: head changed"
     And  the branch update request was not sent
 
-  @givn.added @wip
+  @givn.added
   Scenario: A pending action blocks another update
     Given  a configured account "personal" with login "octo-personal"
     And  an authored pull request "acme/api#42" by "octo-personal"

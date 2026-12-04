@@ -8,9 +8,10 @@ use url::Url;
 use passuff_config::Involvement;
 
 use crate::domain::{
-    AccountFailureKind, AllowedMergeMethods, ApiAllowance, AuthoredPullRequest, CiResult, CiState,
-    Comment, MergeResult, MergeState, MergeStrategy, PrState, ProbePullRequest, PullRequestKey,
-    PullRequestStack, Review, ReviewComment, ReviewDecision,
+    AccountFailureKind, AllowedMergeMethods, ApiAllowance, AuthoredPullRequest, BranchUpdateMethod,
+    BranchUpdateResult, CiResult, CiState, Comment, MergeResult, MergeState, MergeStrategy,
+    PrState, ProbePullRequest, PullRequestKey, PullRequestStack, Review, ReviewComment,
+    ReviewDecision,
 };
 
 #[derive(Debug, Clone)]
@@ -113,6 +114,17 @@ pub trait GitHubWriteGateway: Send + Sync {
         key: &PullRequestKey,
         uuid: &str,
     ) -> Result<MergeResult, GitHubError>;
+
+    #[allow(clippy::too_many_arguments)]
+    async fn update_branch(
+        &self,
+        token: &str,
+        graphql_url: &Url,
+        key: &PullRequestKey,
+        node_id: &str,
+        method: BranchUpdateMethod,
+        expected_head: &str,
+    ) -> Result<BranchUpdateResult, GitHubError>;
 }
 
 #[derive(Debug, Clone)]
@@ -567,6 +579,46 @@ impl GitHubWriteGateway for GitHubApiAdapter {
             }),
         }
     }
+
+    async fn update_branch(
+        &self,
+        token: &str,
+        graphql_url: &Url,
+        _key: &PullRequestKey,
+        node_id: &str,
+        method: BranchUpdateMethod,
+        expected_head: &str,
+    ) -> Result<BranchUpdateResult, GitHubError> {
+        let body = self
+            .post(
+                token,
+                graphql_url,
+                UPDATE_BRANCH_MUTATION,
+                serde_json::json!({
+                    "pullRequestId": node_id,
+                    "updateMethod": method.graphql_method(),
+                    "expectedHeadOid": expected_head,
+                }),
+            )
+            .await?;
+        let response: GqlUpdateBranchResponse = serde_json::from_str(&body)
+            .map_err(|error| GitHubError::Malformed(error.to_string()))?;
+        if let Some(errors) = response.errors.as_ref().filter(|errors| !errors.is_empty()) {
+            return Ok(BranchUpdateResult::Failed {
+                reason: errors
+                    .iter()
+                    .map(|error| error.message.clone())
+                    .collect::<Vec<_>>()
+                    .join("; "),
+            });
+        }
+        response
+            .data
+            .and_then(|data| data.update_pull_request_branch)
+            .and_then(|payload| payload.pull_request)
+            .ok_or_else(|| GitHubError::Malformed("missing branch update payload".to_string()))?;
+        Ok(BranchUpdateResult::Updated)
+    }
 }
 
 impl GitHubApiAdapter {
@@ -784,6 +836,43 @@ struct GqlMergedPullRequest {
     merged: bool,
     #[serde(default)]
     state: String,
+}
+
+const UPDATE_BRANCH_MUTATION: &str = r#"
+mutation($pullRequestId: ID!, $updateMethod: PullRequestBranchUpdateMethod!, $expectedHeadOid: GitObjectID) {
+  updatePullRequestBranch(input: {
+    pullRequestId: $pullRequestId
+    updateMethod: $updateMethod
+    expectedHeadOid: $expectedHeadOid
+  }) {
+    pullRequest { id }
+  }
+}
+"#;
+
+#[derive(Debug, Deserialize)]
+struct GqlUpdateBranchResponse {
+    data: Option<GqlUpdateBranchData>,
+    errors: Option<Vec<GqlError>>,
+}
+
+#[derive(Debug, Deserialize)]
+struct GqlUpdateBranchData {
+    #[serde(rename = "updatePullRequestBranch")]
+    update_pull_request_branch: Option<GqlUpdateBranchPayload>,
+}
+
+#[derive(Debug, Deserialize)]
+struct GqlUpdateBranchPayload {
+    #[serde(rename = "pullRequest")]
+    pull_request: Option<GqlUpdatedPullRequest>,
+}
+
+#[derive(Debug, Deserialize)]
+struct GqlUpdatedPullRequest {
+    #[serde(default)]
+    #[allow(dead_code)]
+    id: String,
 }
 
 fn mentions_stack(message: &str) -> bool {

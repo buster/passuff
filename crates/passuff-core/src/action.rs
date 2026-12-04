@@ -7,11 +7,11 @@ use std::time::Duration;
 use async_trait::async_trait;
 use passuff_config::{CoreConfig, Involvement};
 
-use crate::action_api::{ActionError, MergeRequest, PullRequestActions};
+use crate::action_api::{ActionError, BranchUpdateRequest, MergeRequest, PullRequestActions};
 use crate::credential::CredentialSource;
 use crate::domain::{
-    AccountState, MergeResult, MergeState, PendingAction, PrState, PullRequestKey, ReviewDecision,
-    WatchedPullRequest, WatcherState,
+    AccountState, BranchUpdateResult, MergeResult, MergeState, PendingAction, PrState,
+    PullRequestKey, ReviewDecision, WatchedPullRequest, WatcherState,
 };
 use crate::github::{GitHubError, GitHubWriteGateway};
 use crate::state::SnapshotStore;
@@ -21,6 +21,7 @@ use crate::state::SnapshotStore;
 const POLL_ATTEMPTS: usize = 5;
 const POLL_INTERVAL: Duration = Duration::from_secs(1);
 const MERGE_RESULT_UNAVAILABLE: &str = "merge result unavailable";
+const BRANCH_UPDATE_RESULT_UNAVAILABLE: &str = "branch update result unavailable";
 
 /// The parts of the watching account's observation a merge request needs.
 struct ConfirmedObservation {
@@ -132,6 +133,36 @@ impl ActionService {
             reason: MERGE_RESULT_UNAVAILABLE.to_string(),
         }
     }
+
+    async fn execute_branch_update(
+        &self,
+        token: &str,
+        request: &BranchUpdateRequest,
+        node_id: &str,
+    ) -> BranchUpdateResult {
+        let Some(account) = self.config.accounts.get(&request.acting_account) else {
+            return BranchUpdateResult::Refused {
+                reason: "no acting account".to_string(),
+            };
+        };
+        match self
+            .gateway
+            .update_branch(
+                token,
+                &account.graphql_url,
+                &request.key,
+                node_id,
+                request.method,
+                &request.confirmed_head,
+            )
+            .await
+        {
+            Ok(result) => result,
+            Err(error) => BranchUpdateResult::Failed {
+                reason: gateway_failure_reason(&error),
+            },
+        }
+    }
 }
 
 #[async_trait]
@@ -150,6 +181,42 @@ impl PullRequestActions for ActionService {
         let mut state = self.store.load().await?;
         let keep_own_merge = matches!(result, MergeResult::Merged | MergeResult::Enqueued);
         record_result(&mut state, &request.key, &result, keep_own_merge);
+        self.store.save(&state).await?;
+        Ok(result)
+    }
+
+    async fn update_branch(
+        &self,
+        request: &BranchUpdateRequest,
+    ) -> Result<BranchUpdateResult, ActionError> {
+        let mut state = self.store.load().await?;
+        let node_id = match confirm_branch_update(&self.config, &state, request) {
+            Ok(node_id) => node_id,
+            Err(reason) => return Ok(BranchUpdateResult::Refused { reason }),
+        };
+        let Some(account) = self.config.accounts.get(&request.acting_account) else {
+            return Ok(BranchUpdateResult::Refused {
+                reason: "no acting account".to_string(),
+            });
+        };
+        let token = match self.credentials.resolve(&account.credential).await {
+            Ok(token) => token,
+            Err(error) => {
+                let result = BranchUpdateResult::Failed {
+                    reason: error.to_string(),
+                };
+                record_branch_update_result(&mut state, &request.key, &result);
+                self.store.save(&state).await?;
+                return Ok(result);
+            }
+        };
+        record_branch_update_pending(&mut state, request);
+        self.store.save(&state).await?;
+
+        let result = self.execute_branch_update(&token, request, &node_id).await;
+
+        let mut state = self.store.load().await?;
+        record_branch_update_result(&mut state, &request.key, &result);
         self.store.save(&state).await?;
         Ok(result)
     }
@@ -221,6 +288,58 @@ fn confirm(
         node_id: observation.node_id.clone(),
         stacked: observation.stack.is_some(),
     })
+}
+
+/// Recheck the confirmed branch update against the watching account's
+/// observation and the acting account's write permission. A refusal reason is
+/// returned when the request must not reach GitHub.
+fn confirm_branch_update(
+    config: &CoreConfig,
+    state: &WatcherState,
+    request: &BranchUpdateRequest,
+) -> Result<String, String> {
+    if !config.accounts.contains_key(&request.watching_account) {
+        return Err("not watched".to_string());
+    }
+    if !config.watch.allows_repository(&request.key.repository)
+        || config
+            .watch
+            .ignores(&request.key.repository, request.key.number)
+    {
+        return Err("not watched".to_string());
+    }
+    let Some(account) = state.accounts.get(&request.watching_account) else {
+        return Err("not watched".to_string());
+    };
+    let Some(observation) = find_pull_request(account, &request.key) else {
+        return Err("not watched".to_string());
+    };
+    let involvements = recorded_involvements(observation, &account.login);
+    if !config.focus.includes(&involvements) {
+        return Err("not watched".to_string());
+    }
+    if observation.current.state != PrState::Open {
+        return Err(format!(
+            "pull request {}",
+            state_label(&observation.current.state)
+        ));
+    }
+    if observation.current.merge_state != MergeState::Behind {
+        return Err(format!(
+            "merge state {}",
+            observation.current.merge_state.label()
+        ));
+    }
+    if observation.pending_action.is_some() || observation.current.pending_action.is_some() {
+        return Err("a merge is pending".to_string());
+    }
+    if observation.current.head_oid != request.confirmed_head {
+        return Err("head changed".to_string());
+    }
+    if !can_write(state, &request.acting_account, &request.key.repository) {
+        return Err("no acting account".to_string());
+    }
+    Ok(observation.node_id.clone())
 }
 
 fn recorded_involvements(pull_request: &WatchedPullRequest, login: &str) -> Vec<Involvement> {
@@ -331,26 +450,79 @@ fn record_result(
     }
 }
 
-/// Clear every pending action left by a previous run. Returns whether the state
-/// changed.
-fn settle_stale_pending(state: &mut WatcherState) -> bool {
-    let result = MergeResult::Failed {
-        reason: MERGE_RESULT_UNAVAILABLE.to_string(),
+/// Record the confirmed branch update on every account that watches the pull
+/// request. The own-merge marker is left unchanged.
+fn record_branch_update_pending(state: &mut WatcherState, request: &BranchUpdateRequest) {
+    let action = PendingAction::UpdateBranch {
+        method: request.method,
+        confirmed_head: request.confirmed_head.clone(),
     };
-    let mut changed = false;
     for account in state.accounts.values_mut() {
         for pull_request in account.pull_requests.values_mut() {
-            if pull_request.pending_action.is_none()
-                && pull_request.current.pending_action.is_none()
-            {
+            if !matches_key(pull_request, &request.key) {
+                continue;
+            }
+            pull_request.pending_action = Some(action.clone());
+            pull_request.current.pending_action = Some(action.clone());
+            pull_request.branch_update_result = None;
+            pull_request.current.branch_update_result = None;
+        }
+    }
+}
+
+/// Record a final branch update result and clear the pending action on every
+/// account that watches the pull request.
+fn record_branch_update_result(
+    state: &mut WatcherState,
+    key: &PullRequestKey,
+    result: &BranchUpdateResult,
+) {
+    for account in state.accounts.values_mut() {
+        for pull_request in account.pull_requests.values_mut() {
+            if !matches_key(pull_request, key) {
                 continue;
             }
             pull_request.pending_action = None;
             pull_request.current.pending_action = None;
-            pull_request.own_merge = false;
-            pull_request.current.own_merge = false;
-            pull_request.merge_result = Some(result.clone());
-            pull_request.current.merge_result = Some(result.clone());
+            pull_request.branch_update_result = Some(result.clone());
+            pull_request.current.branch_update_result = Some(result.clone());
+        }
+    }
+}
+
+/// Clear every pending action left by a previous run. Returns whether the state
+/// changed.
+fn settle_stale_pending(state: &mut WatcherState) -> bool {
+    let merge_result = MergeResult::Failed {
+        reason: MERGE_RESULT_UNAVAILABLE.to_string(),
+    };
+    let branch_update_result = BranchUpdateResult::Failed {
+        reason: BRANCH_UPDATE_RESULT_UNAVAILABLE.to_string(),
+    };
+    let mut changed = false;
+    for account in state.accounts.values_mut() {
+        for pull_request in account.pull_requests.values_mut() {
+            let pending = pull_request
+                .pending_action
+                .clone()
+                .or_else(|| pull_request.current.pending_action.clone());
+            let Some(pending) = pending else {
+                continue;
+            };
+            pull_request.pending_action = None;
+            pull_request.current.pending_action = None;
+            match pending {
+                PendingAction::UpdateBranch { .. } => {
+                    pull_request.branch_update_result = Some(branch_update_result.clone());
+                    pull_request.current.branch_update_result = Some(branch_update_result.clone());
+                }
+                PendingAction::Merge { .. } => {
+                    pull_request.own_merge = false;
+                    pull_request.current.own_merge = false;
+                    pull_request.merge_result = Some(merge_result.clone());
+                    pull_request.current.merge_result = Some(merge_result.clone());
+                }
+            }
             changed = true;
         }
     }

@@ -13,7 +13,9 @@ use passuff::live::{next_delay, ObservationSession, ObservationUpdate};
 use passuff::scope::ScopeEditor;
 use passuff::sound::{RecordingSoundPlayer, SoundPlayer, UnavailableSoundPlayer};
 use passuff::transcript::activity_summary;
-use passuff::tui::{load_view, merge_result_status, Pane, TuiAction, TuiApp};
+use passuff::tui::{
+    branch_update_result_status, load_view, merge_result_status, Pane, TuiAction, TuiApp,
+};
 use passuff::{CliPorts, CliRuntime, StopAfter};
 use passuff_config::{
     AccountConfig, AppConfig, ConfigError, ConfigLoader, CoreConfig, CredentialSpec, EventToggles,
@@ -1181,6 +1183,24 @@ if [ \"$1\" = \"auth\" ] && [ \"$2\" = \"token\" ]; then\n  shift 2\n  user=\"\"
                     .expect("reload after merge");
                 self.last_transcript = app.snapshot();
             }
+            Ok(TuiAction::UpdateBranch(request)) => {
+                let actions = ActionService::new(
+                    config.core.clone(),
+                    self.state_store(),
+                    Arc::new(self.write_gateway.clone()),
+                    self.credentials(false),
+                );
+                match actions.update_branch(&request).await {
+                    Ok(result) => {
+                        app.set_status(Some(branch_update_result_status(&request.key, &result)))
+                    }
+                    Err(error) => app.set_status(Some(format!("failed {}: {error}", request.key))),
+                }
+                app.reload(&inbox, &config.core)
+                    .await
+                    .expect("reload after branch update");
+                self.last_transcript = app.snapshot();
+            }
             Ok(TuiAction::ToggleIgnore(key)) => {
                 let entry = key.to_string();
                 if self
@@ -1295,6 +1315,33 @@ if [ \"$1\" = \"auth\" ] && [ \"$2\" = \"token\" ]; then\n  shift 2\n  user=\"\"
             self.run_tui_press("j").await;
         }
         self.run_tui_press("m").await;
+    }
+
+    pub async fn open_branch_update_action(&mut self, key: &str) {
+        if self.tui_app.is_none() {
+            self.run_tui_snapshot().await;
+        }
+        if self.tui_app.as_ref().map(TuiApp::focus) == Some(Pane::Activity) {
+            self.run_tui_press("tab").await;
+        }
+        for _ in 0..100 {
+            if self.selected_pull_request_key().as_deref() == Some(key) {
+                break;
+            }
+            self.run_tui_press("j").await;
+        }
+        self.run_tui_press("u").await;
+    }
+
+    pub async fn choose_update_method(&mut self, label: &str) {
+        let index = match label {
+            "rebase" => 0,
+            "merge base into branch" => 1,
+            other => panic!("unknown branch update method {other}"),
+        };
+        for _ in 0..index {
+            self.run_tui_press("s").await;
+        }
     }
 
     fn state_path_for_update(&self) -> Option<PathBuf> {
@@ -2112,6 +2159,35 @@ impl GitHubWriteGateway for FakeWriteGateway {
             return Err(GitHubError::Transport(reason));
         }
         Ok(self.next_result())
+    }
+
+    async fn update_branch(
+        &self,
+        _token: &str,
+        _graphql_url: &Url,
+        key: &PullRequestKey,
+        node_id: &str,
+        method: BranchUpdateMethod,
+        expected_head: &str,
+    ) -> Result<BranchUpdateResult, GitHubError> {
+        self.branch_update_requests
+            .lock()
+            .expect("branch update requests")
+            .push(BranchUpdateRecord {
+                key: key.clone(),
+                node_id: node_id.to_string(),
+                method,
+                expected_head: expected_head.to_string(),
+            });
+        if let Some(reason) = self
+            .branch_update_failure
+            .lock()
+            .expect("branch update failure")
+            .clone()
+        {
+            return Err(GitHubError::Transport(reason));
+        }
+        Ok(self.next_branch_update_result())
     }
 }
 
