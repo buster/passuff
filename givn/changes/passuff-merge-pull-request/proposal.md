@@ -68,6 +68,7 @@ because the top candidates tied. The decision is recorded directly.
 | Proposed capability | Route's recommendation | Decision | Rationale |
 |---|---|---|---|
 | pull-request-merge | no signal | NEW in merge-pull-request | The capability is the new changing goal of the use case. No existing capability owns a GitHub mutation. |
+| activity-inbox | no signal | EXTEND activity-inbox | The state-version scenario modifies the existing activity-inbox capability; it adds no new capability. |
 
 ## Out of Scope
 
