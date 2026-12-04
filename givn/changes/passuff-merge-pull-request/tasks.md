@@ -47,10 +47,10 @@ Design: `design.md`.
   - Design constraints: the status line renders `merge unavailable: no acting account`; no request is sent.
   - COMMIT: 3dce94b182c80cb8deb54e49ed30dfd44dd147f7 -- Batch: merge-availability
 
-- [ ] **Scenario: A version-1 state loads with empty history (modified)**
+- [x] **Scenario: A version-1 state loads with empty history (modified)**
   - Owning use case: `givn/specs/review-activity-inbox/usecase.md`.
   - Design constraints: the state schema moves to version 3; versions 1 and 2 migrate additively; the delta `@givn.modified` scenario replaces the permanent version-2 expectation.
-  - COMMIT: <hash> -- Batch: state-version-3
+  - COMMIT: 3c40684 -- Batch: state-version-3
 
 ## Batch 2: Merge execution and result
 
