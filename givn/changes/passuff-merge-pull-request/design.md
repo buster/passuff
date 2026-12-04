@@ -107,8 +107,9 @@ sending a request. The acting account may differ from the account that watches
 the pull request: the service finds the owner of the watched pull request (the
 acting account first, otherwise any account whose observation holds it) and
 checks the acting account's write permission across that account's observations
-for the repository. A missing observation field is a refusal, never a silent
-pass.
+for the repository. The service rechecks that permission at confirmation time;
+if it was revoked after the overlay opened, the request is refused. A missing
+observation field is a refusal, never a silent pass.
 
 ### Decides D4 (seed Q7): the own-merge marker suppresses one notification
 
@@ -135,9 +136,10 @@ overlay with a status line and refreshes the inbox.
 The status line renders `merged`, `enqueued`, `pending`, `failed: <reason>`,
 `merge refused: <reason>`, or `merge unavailable: <reason>`. A credential,
 write, or poll error is a `failed` result with the reason. A pending
-asynchronous merge is polled for five attempts of one second; a pending result
-that outlives the poll window stays pending and the next observation reconciles
-it.
+asynchronous merge is polled for five attempts of one second. A result that is
+still pending after the window becomes a failed result "merge result
+unavailable"; the pending action and own-merge marker clear, and the next
+observation reconciles it.
 
 ## GitHub Observation
 
@@ -179,10 +181,10 @@ The implementation:
    `own_merge = true`.
 5. Call `GitHubWriteGateway::merge`; a gateway or poll error becomes a `failed`
    result with the reason.
-6. Record the result on the owner; keep `pending_action` only while the result
-   is pending; clear it on merged, enqueued, or failed; a failed result also
-   clears `own_merge`. Poll at most five times, one second apart. Return the
-   result.
+6. Record the result on the owner; clear `pending_action` on merged, enqueued,
+   or failed; a failed result also clears `own_merge`. Poll at most five times,
+   one second apart; a still-pending result becomes a failed result with
+   "merge result unavailable". Return the result.
 
 `GitHubWriteGateway`:
 
@@ -259,6 +261,10 @@ The merge boundary must cover:
 - a credential failure, a write-gateway timeout or transport failure, and a
   result-poll failure: each becomes a `failed` result, clears the pending
   action and the own-merge marker, and preserves a later external notification;
+- the acting account's write permission is revoked after the overlay opens: the
+  service refuses with "no acting account" and sends no request;
+- the asynchronous result is still pending after five one-second polls: the
+  result is `failed` with "merge result unavailable" and both records clear;
 - a head that changes between confirmation and request (`409`/`422`);
 - branch protection or required checks (`405`/`422`);
 - a disabled merge method;
@@ -311,7 +317,7 @@ scenarios drive the local refusal and the result mapping.
 |---|---|---|
 | R1 approved and clean | observation fields + action gate | "Developer merges an approved pull request from the inbox" |
 | R2 squash and rebase filtered | allowed merge methods + `s` cycle | strategy outline (component) |
-| R3 acting account from writers | `viewerPermission` + `acting_accounts`; the acting account may differ from the watching account | read-only account scenarios; "A writer account merges a pull request watched by another account" |
+| R3 acting account from writers | `viewerPermission` + `acting_accounts`; the acting account may differ from the watching account; the service rechecks at confirmation | read-only account scenarios; "A writer account merges a pull request watched by another account"; "A read-only acting account cannot merge after the overlay opens" |
 | R4 confirmed head | `MergeConfirm` + request head | e2e scenario |
 | R5 changed head refused | action gate before the request | "A changed head refuses the merge before the request" |
 | R6 pending action | state `pending_action` | "A pending action blocks another merge"; "A pending action that appears after the overlay opens refuses the merge" |
@@ -321,6 +327,7 @@ scenarios drive the local refusal and the result mapping.
 | R10 no other mutation | only the merge method on the interface | design boundary |
 | R11 read-only account unavailable | permission gate + reason | "A read-only account with no writer leaves merge unavailable" |
 | R12 credential, write, or poll failure | errors become `failed`; pending and own-merge marker cleared | "A write failure is reported as failed and does not suppress a later notification" |
+| R13 poll bound | five attempts, one second apart; exhaustion becomes `failed` | "A pending merge that outlives the poll window is reported unavailable" |
 
 ## Interaction Coverage Matrix
 

@@ -159,6 +159,7 @@ pub struct World {
     pub last_report: Option<RefreshReport>,
     pub last_transcript: String,
     pub last_status: i32,
+    pub merge_elapsed: Option<Duration>,
     pub notification_log: Arc<Mutex<Vec<Value>>>,
     pub sound_log: Arc<Mutex<Vec<String>>>,
     pub check_clock: Arc<Mutex<u64>>,
@@ -229,6 +230,7 @@ impl Default for World {
             last_report: None,
             last_transcript: String::new(),
             last_status: 0,
+            merge_elapsed: None,
             notification_log: Arc::new(Mutex::new(Vec::new())),
             sound_log: Arc::new(Mutex::new(Vec::new())),
             check_clock: Arc::new(Mutex::new(0)),
@@ -1148,15 +1150,17 @@ if [ \"$1\" = \"auth\" ] && [ \"$2\" = \"token\" ]; then\n  shift 2\n  user=\"\"
                     Arc::new(self.write_gateway.clone()),
                     self.credentials(false),
                 );
-                match actions
+                let started = std::time::Instant::now();
+                let outcome = actions
                     .merge(
                         &request.account,
                         &request.key,
                         request.strategy,
                         &request.confirmed_head,
                     )
-                    .await
-                {
+                    .await;
+                self.merge_elapsed = Some(started.elapsed());
+                match outcome {
                     Ok(result) => app.set_status(Some(merge_result_status(&request.key, &result))),
                     Err(error) => app.set_status(Some(format!("failed {}: {error}", request.key))),
                 }
@@ -1350,6 +1354,14 @@ if [ \"$1\" = \"auth\" ] && [ \"$2\" = \"token\" ]; then\n  shift 2\n  user=\"\"
                         pull_request.current.allowed_merge_methods = methods;
                     }
                 }
+            }
+        });
+    }
+
+    pub fn remove_watched(&mut self, account: &str, key: &str) {
+        self.patch_state(|state| {
+            if let Some(entry) = state.accounts.get_mut(account) {
+                entry.pull_requests.remove(key);
             }
         });
     }

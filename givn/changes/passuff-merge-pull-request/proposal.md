@@ -101,10 +101,12 @@ the branch update change and does not intersect this change.
 ## Rebuild finding
 
 - Outcome: `spec gap`
-- Artifact: `givn/specs/merge-pull-request/usecase.md` (R8, R12, extension 3e)
-  and the delta feature's failure scenarios. The Specification did not state
-  that a credential, write, or result-poll error is a `failed` result that
-  clears the pending action and the own-merge marker.
+- Artifact: `givn/specs/merge-pull-request/usecase.md` (R3, R8, R12, R13,
+  extensions 2c and 3e) and the delta feature's failure scenarios. The
+  Specification did not require the service to recheck the acting account's
+  write permission after the overlay opens, did not force the cross-account
+  owner path in the fixture, and did not bound the pending-result poll. The
+  second fresh rebuild exposed all three.
 
 ## Open Questions
 

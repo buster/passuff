@@ -45,6 +45,8 @@
 | R-039 | An asynchronous merge result can be lost after the retention window or a restart. | Low | Medium | The pending action is persisted; the next observation reconciles the terminal state; the result is reported as pending or unavailable. |
 | R-040 | A stacked merge affects several pull requests at once. | Medium | Medium | The confirmation and result name the selected member and every open downstack member; the asynchronous merge is atomic. |
 | R-041 | A credential, write, or result-poll error can leave a pending action and own-merge marker. | Low | High | The action service maps every such error to a failed result, clears both records, and the component scenarios assert a later external merge notifies. |
+| R-042 | The service could trust the overlay's stale write permission. | Low | High | The service rechecks the acting account's permission at confirmation; the component scenario revokes it after the overlay opens. |
+| R-043 | A pending result could freeze the TUI for the whole poll window. | Medium | Medium | The poll is bounded to five one-second attempts; exhaustion reports "merge result unavailable" and the next observation reconciles. |
 
 ## Technical debt
 

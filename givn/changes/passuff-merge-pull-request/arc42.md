@@ -11,10 +11,10 @@
 | 5 | 05 building-block-view | Yes | Adds `PullRequestActions`, `ActionService`, and `GitHubWriteGateway`. | Added the components, the level-2 section, and the state-version note. |
 | 6 | 06 runtime-view | Yes | Adds the merge runtime flow and asynchronous result polling. | Added the merge scenario. |
 | 7 | 07 deployment-view | No | Same binaries, local files, and platform adapters; no deployment change. | |
-| 8 | 08 crosscutting-concepts | Yes | Adds permission checks, the confirmation and head pin, error mapping, and own-merge suppression. | Added the pull request write path section, including the failure path; updated security and testing notes. |
+| 8 | 08 crosscutting-concepts | Yes | Adds permission checks, the confirmation and head pin, error mapping, and own-merge suppression. | Added the pull request write path section, including the permission recheck, the failure path, and the five-second poll bound. |
 | 9 | 09 architecture-decisions | Yes | The write path is architecturally significant. | Added ADR-0008. |
 | 10 | 10 quality-requirements | Yes | Adds merge accuracy and write-security scenarios. | Added QS-034 and QS-035. |
-| 11 | 11 risks-and-technical-debt | Yes | Adds write-credential, stale-head, async-result, stack-scope, and write/poll error-state risks. | Added R-037 to R-041. |
+| 11 | 11 risks-and-technical-debt | Yes | Adds write-credential, stale-head, async-result, stack-scope, stale-permission, and poll-bound risks. | Added R-037 to R-043. |
 | 12 | 12 glossary | Yes | The nine pull-request-actions terms are in the glossary; the chapter links to it. | No chapter edit; the glossary already carries the terms. |
 
 ## Notes

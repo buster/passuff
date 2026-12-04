@@ -40,6 +40,7 @@ used for a terminal interface.
 | A writer account merges a pull request watched by another account | keep | The extra steps are the two-account setup; the scenario is the only proof that the acting account may differ from the watching account. |
 | A failed merge clears the pending action and a later external merge notifies | keep | The steps prove the failure cleanup and the later notification together; splitting would lose the regression. |
 | A write failure is reported as failed and does not suppress a later notification | keep | The steps prove the error mapping and the later notification together; splitting would lose the spec-gap regression. |
+| A pending merge that outlives the poll window is reported unavailable | keep | The steps prove the five-second bound, the failed result, the cleanup, and the later notification together; splitting would lose the regression. |
 
 ## Implementation evidence check
 
@@ -71,8 +72,8 @@ used for a terminal interface.
 8. **One e2e per action.** The interaction inventory has one normalized entry
    and one e2e scenario.
 9. **Test levels.** `verification/tasks-verification.json` at `77be0bf` records
-   `non_e2e` 23/23 and `e2e` 1/1, zero failed or skipped; the component corpus
-   is 197/197 and the change receipt is 24 scenarios. The e2e transcript is the
+   `non_e2e` 25/25 and `e2e` 1/1, zero failed or skipped; the component corpus
+   is 197/197 and the change receipt is 26 scenarios. The e2e transcript is the
    committed visual evidence.
 10. **Design diff.** Four small adjustments are recorded in `design.md`:
     `PullRequestView.head_oid`, `CurrentObservation.viewer_permission`, the
@@ -96,22 +97,25 @@ used for a terminal interface.
 - Working-tree limitation: green verification proves the tested behavior, not
   that the Specification alone was sufficient. The previous implementation
   remains in history; this is not a clean-room claim.
-- Both levels executed after the rebuild: the component corpus is 197/197 and
-  the change corpus 23/23, zero failed or skipped; the e2e level is 1/1. The
-  rebuild was adopted at `746c0f9`.
+- Both levels executed after the second rebuild: the component corpus is
+  197/197 and the change corpus 25/25, zero failed or skipped; the e2e level is
+  1/1. The second rebuild is not adopted; it exposed the service permission,
+  cross-account fixture, and poll-bound gaps. The third fresh rebuild follows
+  the corrected Specification and is the adopted candidate.
 - `givn ise check --since 353a1ce` (the post-rebuild Specification alignment)
   reports `Specification: match`, `Retained files (keep): match`,
   `End-to-end tests (e2e): match`, and 6 outside-scope paths (design, tasks,
   and the verification receipts), all advisory. The user-docs commit
   `6eea68f` is the latest frozen revision; `givn ise check --since 6eea68f`
   reports zero outside-scope changes.
-- **Rebuild finding:** `spec gap` (recorded in `proposal.md`). The
-  Specification did not state the failure semantics for a credential, write,
-  or result-poll error; the rebuild left the pending action and own-merge
-  marker set. Use case R12 and extension 3e, the feature scenario "A write
-  failure is reported as failed and does not suppress a later notification",
-  and the action-service error mapping correct it. The corrective batch is the
-  new frozen revision; `givn ise check` from it reports `Specification: match`.
+- **Rebuild finding:** `spec gap` (recorded in `proposal.md`). The second
+  fresh rebuild found three missing Specification requirements: the service
+  recheck of the acting account's write permission, a fixture that forces the
+  cross-account owner, and a bounded pending-result poll. Use case R3, R12,
+  R13, extensions 2c and 3e, and the new scenarios "A read-only acting account
+  cannot merge after the overlay opens" and "A pending merge that outlives the
+  poll window is reported unavailable" correct them. The third fresh rebuild
+  starts from the corrected Specification.
 
 ## Architecture conformance
 
@@ -139,7 +143,7 @@ used for a terminal interface.
 | Write path, permissions, own merge, error path | `docs/arc42/08` | Yes | D3-D6 | Batches 2-4, spec-gap batch | `classifier.rs`, `action.rs` | yes |
 | ADR-0008 | `docs/arc42/09` | Yes | D2 | Batch 2 | `docs/arc42/adr/ADR-0008-pull-request-write-path.md` | yes |
 | QS-034, QS-035 | `docs/arc42/10` | Yes | Result and permission rules | Batches 1-2 | The 18 component scenarios and the e2e | yes |
-| R-037 to R-041 | `docs/arc42/11` | Yes | D2, D4, D6 | Batches 2-4, spec-gap batch | `action.rs`, `github.rs` | yes |
+| R-037 to R-043 | `docs/arc42/11` | Yes | D2, D3, D4, D6 | Batches 2-4, spec-gap batches | `action.rs`, `github.rs` | yes |
 | Nine terms | `docs/arc42/12` → `docs/glossary.md` | Yes | Vocabulary | Glossary rows | `docs/glossary.md` and the code symbols | yes |
 | Deployment | `docs/arc42/07` | No | Same binaries and local files | No task | No deployment change | yes |
 

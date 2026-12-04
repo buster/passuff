@@ -223,3 +223,22 @@ async fn own_merge_cleared(world: &mut World, key: String) {
         "own merge marker for {key}: {pull_request}"
     );
 }
+
+#[given(regex = r#"^the account "([^"]+)" does not watch "([^"]+)"$"#)]
+async fn account_does_not_watch(world: &mut World, label: String, key: String) {
+    world.remove_watched(&label, &key);
+}
+
+#[when(regex = r#"^the account "([^"]+)" loses write access to "([^"]+)"$"#)]
+async fn loses_write_access(world: &mut World, label: String, repository: String) {
+    world.set_viewer_permission(&label, &repository, "READ");
+}
+
+#[then(regex = r#"^the merge was answered within "(\d+)" seconds$"#)]
+async fn merge_within(world: &mut World, seconds: u64) {
+    let elapsed = world.merge_elapsed.expect("merge elapsed");
+    assert!(
+        elapsed <= std::time::Duration::from_secs(seconds),
+        "merge took {elapsed:?}"
+    );
+}

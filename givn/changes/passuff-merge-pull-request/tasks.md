@@ -156,3 +156,30 @@ Design: `design.md`.
   - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
   - Design constraints: the component scenarios cover the gate, pending race, request shape, stack channel, failed cleanup, and poll result; `action.rs` has no `#[cfg(test)]` module.
   - [x] COMMIT: 9fc9d72 -- Batch: spec-gap-and-component-conversion
+
+## Batch 7: Spec gaps from the second rebuild
+
+- [ ] **Scenario: A read-only acting account cannot merge after the overlay opens**
+  - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
+  - Design constraints: the service rechecks the acting account's write permission from its observations at confirmation; a revoked permission refuses with `no acting account` and sends no request.
+  - COMMIT: <hash> -- Batch: spec-gaps-second-rebuild
+
+- [ ] **Scenario: A pending merge that outlives the poll window is reported unavailable**
+  - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
+  - Design constraints: five attempts one second apart; exhaustion returns `Failed "merge result unavailable"`; the pending action and own-merge marker clear; the next observation reconciles.
+  - COMMIT: <hash> -- Batch: spec-gaps-second-rebuild
+
+- [ ] **Fixture and assertions: force the cross-account owner, time the confirmation, and cover the service permission and poll bound**
+  - Owning use case: `givn/specs/merge-pull-request/usecase.md`.
+  - Design constraints: remove the acting account's observation of `#42`, assert the merge request and result through the personal owner, record the confirmation duration, and assert the five-second bound.
+  - COMMIT: <hash> -- Batch: spec-gaps-second-rebuild
+
+## Batch 8: Third fresh rebuild
+
+- [ ] **Rebuild start: commit the corrected Specification and clean the action component**
+  - Design constraints: the base is the Batch 7 task record; `givn ise clean crates/passuff-core/src/action.rs`; fresh context.
+  - COMMIT: <hash> -- Batch: third-rebuild-base
+
+- [ ] **Rebuild verification: adopt the third fresh rebuild**
+  - Design constraints: the fresh subagent receives the change id, the updated Specification paths, the test commands, and `givn instructions ise`; no deleted code or design notes; `givn ise check --since <base>`; both levels.
+  - COMMIT: <hash> -- Batch: third-rebuild-adopt
