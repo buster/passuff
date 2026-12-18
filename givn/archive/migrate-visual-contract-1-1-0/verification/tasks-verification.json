@@ -1,0 +1,50 @@
+{
+  "schema": 4,
+  "change": "migrate-visual-contract-1-1-0",
+  "status": "passed",
+  "head": "69b1bf29a5789f7030d8ca64fa548c622189f20b",
+  "features_path": "givn/changes/migrate-visual-contract-1-1-0/specs",
+  "features_digest": "a065781d22355ec180f7c854bc22788c45e1d4dbd954fc1b6741d29d3d50c8d1",
+  "command_digest": "35a094569ae36313ab870cd6093c367757767b4199936126ccb855e87e67532f",
+  "command": "./scripts/verify.sh --e2e",
+  "tested_content_digest": "6cdfa24e08fdb2358eca2a47dec612d2804f437e1e3503fda5bead1b3bc0552f",
+  "content_scope": "change-proof/v1",
+  "runner_exit": 0,
+  "result": {
+    "total": 12,
+    "passed": 12,
+    "failed": 0,
+    "skipped": 0
+  },
+  "test_levels": {
+    "e2e": {
+      "status": "passed",
+      "total": 12,
+      "passed": 12,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 5.14403185
+    },
+    "non_e2e": {
+      "status": "not_applicable",
+      "total": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0
+    }
+  },
+  "test_level_evidence": {
+    "e2e": {
+      "inputs": {
+        "revision": "69b1bf29a5789f7030d8ca64fa548c622189f20b",
+        "features_digest": "a065781d22355ec180f7c854bc22788c45e1d4dbd954fc1b6741d29d3d50c8d1",
+        "command_digest": "35a094569ae36313ab870cd6093c367757767b4199936126ccb855e87e67532f",
+        "content_digest": "6cdfa24e08fdb2358eca2a47dec612d2804f437e1e3503fda5bead1b3bc0552f",
+        "test_level": "e2e"
+      },
+      "result_digest": "3bbb28239e36688007a6b89ef4478ad0c91dfcc82dc10f2cf8a0b279e09fa61a"
+    }
+  },
+  "finished_at_unix": 1797628339
+}

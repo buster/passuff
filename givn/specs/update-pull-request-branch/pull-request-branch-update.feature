@@ -210,3 +210,5 @@ Feature: Pull request branch update
     When  the developer opens the inbox TUI with keys "tab,u,y"
     Then  the TUI shows "updated acme/api#42"
     And  the exit status is 0
+    Then  record visual reference "docs/design/screens/inbox/80x24--updated.svg"
+    And  record visual reference "docs/design/screens/inbox/120x40--updated.svg"

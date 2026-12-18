@@ -18,6 +18,8 @@ Feature: Watch scope editing
     When  the developer opens the inbox TUI
     Then  the TUI does not show "acme/api#42"
     And  the state retains "acme/api#42"
+    Then  record visual reference "docs/design/screens/inbox/80x24--watching-nothing.svg"
+    And  record visual reference "docs/design/screens/inbox/120x40--watching-nothing.svg"
 
   @watch-scope
   Scenario: The picker shows the known repositories
@@ -75,6 +77,8 @@ Feature: Watch scope editing
     Then  the watch scope contains "acme/api"
     When  the developer opens the scope picker
     Then  the picker shows "Mode: selected"
+    Then  record visual reference "docs/design/screens/scope-picker/80x24--selected.svg"
+    And  record visual reference "docs/design/screens/scope-picker/120x40--selected.svg"
 
   @watch-scope
   Scenario: Switching to selected with no retained set observes nothing
@@ -232,3 +236,5 @@ Feature: Watch scope editing
     Then  the focus relations are "authored,assigned"
     And  the picker shows "[x] authored"
     And  the picker shows "[ ] team review"
+    Then  record visual reference "docs/design/screens/scope-picker/80x24--focus.svg"
+    And  record visual reference "docs/design/screens/scope-picker/120x40--focus.svg"

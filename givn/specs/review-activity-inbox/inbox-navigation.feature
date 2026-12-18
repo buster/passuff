@@ -14,6 +14,8 @@ Feature: Inbox navigation
     Then  the TUI shows "Focus: PRs"
     And  the TUI shows "▶ acme/api#43"
     And  the exit status is 0
+    Then  record visual reference "docs/design/screens/inbox/80x24--navigation.svg"
+    And  record visual reference "docs/design/screens/inbox/120x40--navigation.svg"
 
   @inbox-navigation
   Scenario: The focus cycles between watched pull requests and activity
@@ -350,6 +352,8 @@ Feature: Inbox navigation
     Then  the TUI shows "comment by @alice"
     And  the TUI shows "1 unread of 1"
     And  the exit status is 0
+    Then  record visual reference "docs/design/screens/inbox/80x24--live.svg"
+    And  record visual reference "docs/design/screens/inbox/120x40--live.svg"
 
   @inbox-navigation
   Scenario: The inbox keeps observation cheap while nothing changes

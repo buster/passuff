@@ -17,6 +17,8 @@ Feature: Stacked inbox
     And  the TUI shows "2/2"
     And  the TUI shows "comment by @alice"
     And  the exit status is 0
+    Then  record visual reference "docs/design/screens/inbox/80x24--stacked.svg"
+    And  record visual reference "docs/design/screens/inbox/120x40--stacked.svg"
 
   @stacked-inbox
   Scenario: The stack orders members by position

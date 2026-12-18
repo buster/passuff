@@ -1,0 +1,196 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40" viewBox="0 0 960 320" style="width:960px;height:320px" shape-rendering="crispEdges">
+<rect x="0" y="0" width="960" height="320" fill="#000000"/>
+<text x="0.5" y="6.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">┌</text>
+<text x="16.5" y="6.5" font-family="monospace" font-size="7" fill="#a5a5a5" xml:space="preserve" font-weight="bold">passuff</text>
+<text x="80.5" y="6.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">— Inbox ─────────────────────────────────────────────────────────────────────────────────────────────────────┐</text>
+<text x="0.5" y="14.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="8.5" y="14.5" font-family="monospace" font-size="7" fill="#ffffff" xml:space="preserve">personal</text>
+<text x="80.5" y="14.5" font-family="monospace" font-size="7" fill="#5fd7ff" xml:space="preserve">@octo-personal</text>
+<text x="216.5" y="14.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">|   watch scope:</text>
+<text x="352.5" y="14.5" font-family="monospace" font-size="7" fill="#ffffff" xml:space="preserve">all authored pull requests</text>
+<text x="952.5" y="14.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="0.5" y="22.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="952.5" y="22.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="0.5" y="30.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="8.5" y="30.5" font-family="monospace" font-size="7" fill="#ffaf00" xml:space="preserve" font-weight="bold">1</text>
+<text x="24.5" y="30.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">unread of</text>
+<text x="104.5" y="30.5" font-family="monospace" font-size="7" fill="#ffffff" xml:space="preserve">1</text>
+<text x="136.5" y="30.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">|   Focus:</text>
+<text x="224.5" y="30.5" font-family="monospace" font-size="7" fill="#5fd7ff" xml:space="preserve" font-weight="bold">activity</text>
+<text x="952.5" y="30.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="0.5" y="38.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│┌ Watched pull requests · filtered · sort: updated ↓ ────────────────────────────────────────────────────────────────┐│</text>
+<text x="0.5" y="46.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">││</text>
+<text x="56.5" y="46.5" font-family="monospace" font-size="7" fill="#5fd7ff" xml:space="preserve" font-weight="bold">Pull request    State       CI            ☺                                   Title</text>
+<text x="944.5" y="46.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">││</text>
+<text x="0.5" y="54.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">││</text>
+<text x="16.5" y="54.5" font-family="monospace" font-size="7" fill="#ffaf00" xml:space="preserve" font-weight="bold">▶ acme/api#42        open   CI passing   @octo-personal Pull request acme/api#42</text>
+<text x="944.5" y="54.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">││</text>
+<text x="0.5" y="62.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">││</text>
+<text x="944.5" y="62.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">││</text>
+<text x="0.5" y="70.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">││</text>
+<text x="944.5" y="70.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">││</text>
+<text x="0.5" y="78.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">││</text>
+<text x="944.5" y="78.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">││</text>
+<text x="0.5" y="86.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">││</text>
+<text x="944.5" y="86.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">││</text>
+<text x="0.5" y="94.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">││</text>
+<text x="944.5" y="94.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">││</text>
+<text x="0.5" y="102.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">││</text>
+<text x="944.5" y="102.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">││</text>
+<text x="0.5" y="110.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">││</text>
+<text x="48.5" y="110.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">┌</text>
+<text x="64.5" y="110.5" font-family="monospace" font-size="7" fill="#3d8ba5" xml:space="preserve" font-weight="bold">Activity</text>
+<text x="136.5" y="110.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">────────────────────────────────────────────────────────────────────────────────────────────────┐</text>
+<text x="944.5" y="110.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">││</text>
+<text x="0.5" y="118.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│└────│</text>
+<text x="56.5" y="118.5" font-family="monospace" font-size="7" fill="#5fd7ff" xml:space="preserve" font-weight="bold">Activity</text>
+<text x="128.5" y="118.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">api#42</text>
+<text x="904.5" y="118.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│────┘│</text>
+<text x="0.5" y="126.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="8.5" y="126.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">┌</text>
+<text x="24.5" y="126.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve" font-weight="bold">Act</text>
+<text x="48.5" y="126.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│acme/api#42 Pull request acme/api#42</text>
+<text x="904.5" y="126.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="912.5" y="126.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">────┐</text>
+<text x="952.5" y="126.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="0.5" y="134.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="8.5" y="134.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="48.5" y="134.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="56.5" y="134.5" font-family="monospace" font-size="7" fill="#5fd7ff" xml:space="preserve">When:</text>
+<text x="104.5" y="134.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">11-02 12:00</text>
+<text x="904.5" y="134.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="912.5" y="134.5" font-family="monospace" font-size="7" fill="#5fd7ff" xml:space="preserve" font-weight="bold">ead</text>
+<text x="944.5" y="134.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="952.5" y="134.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="0.5" y="142.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="8.5" y="142.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="16.5" y="142.5" font-family="monospace" font-size="7" fill="#ffaf00" xml:space="preserve" font-weight="bold">▶ 11</text>
+<text x="48.5" y="142.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="56.5" y="142.5" font-family="monospace" font-size="7" fill="#5fd7ff" xml:space="preserve">State:</text>
+<text x="112.5" y="142.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">open</text>
+<text x="168.5" y="142.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">CI passing</text>
+<text x="904.5" y="142.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="912.5" y="142.5" font-family="monospace" font-size="7" fill="#ffaf00" xml:space="preserve" font-weight="bold">read</text>
+<text x="944.5" y="142.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="952.5" y="142.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="0.5" y="150.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="8.5" y="150.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="48.5" y="150.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="56.5" y="150.5" font-family="monospace" font-size="7" fill="#585858" xml:space="preserve">──────────────────────────────────────────────────────────────────────────────────────────────────────────</text>
+<text x="904.5" y="150.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="944.5" y="150.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="952.5" y="150.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="0.5" y="158.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="8.5" y="158.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="48.5" y="158.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="72.5" y="158.5" font-family="monospace" font-size="7" fill="#5fd7ff" xml:space="preserve" font-weight="bold">Comment by @alice</text>
+<text x="904.5" y="158.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="944.5" y="158.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="952.5" y="158.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="0.5" y="166.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="8.5" y="166.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="48.5" y="166.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="72.5" y="166.5" font-family="monospace" font-size="7" fill="#d0d0d0" xml:space="preserve">Can you split this migration?</text>
+<text x="904.5" y="166.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="944.5" y="166.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="952.5" y="166.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="0.5" y="174.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="8.5" y="174.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="48.5" y="174.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="904.5" y="174.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="944.5" y="174.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="952.5" y="174.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="0.5" y="182.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="8.5" y="182.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="48.5" y="182.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│Changes on acme/api#42: 1</text>
+<text x="904.5" y="182.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="944.5" y="182.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="952.5" y="182.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="0.5" y="190.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="8.5" y="190.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="48.5" y="190.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│11-02 12:00 comment by @alice: Can you split this migration? unread</text>
+<text x="904.5" y="190.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="944.5" y="190.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="952.5" y="190.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="0.5" y="198.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="8.5" y="198.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="48.5" y="198.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="56.5" y="198.5" font-family="monospace" font-size="7" fill="#5fd7ff" xml:space="preserve" font-weight="bold">Enter</text>
+<text x="104.5" y="198.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">open in browser</text>
+<text x="248.5" y="198.5" font-family="monospace" font-size="7" fill="#5fd7ff" xml:space="preserve" font-weight="bold">↑↓/PgUp/PgDn</text>
+<text x="352.5" y="198.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">scroll</text>
+<text x="424.5" y="198.5" font-family="monospace" font-size="7" fill="#5fd7ff" xml:space="preserve" font-weight="bold">Esc/q</text>
+<text x="472.5" y="198.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">close</text>
+<text x="904.5" y="198.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="944.5" y="198.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="952.5" y="198.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="0.5" y="206.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="8.5" y="206.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="48.5" y="206.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">└──────────────────────────────────────────────────────────────────────────────────────────────────────────┘</text>
+<text x="944.5" y="206.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="952.5" y="206.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="0.5" y="214.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="8.5" y="214.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="944.5" y="214.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="952.5" y="214.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="0.5" y="222.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="8.5" y="222.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="944.5" y="222.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="952.5" y="222.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="0.5" y="230.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="8.5" y="230.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="944.5" y="230.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="952.5" y="230.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="0.5" y="238.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="8.5" y="238.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="944.5" y="238.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="952.5" y="238.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="0.5" y="246.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="8.5" y="246.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="944.5" y="246.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="952.5" y="246.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="0.5" y="254.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="8.5" y="254.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="944.5" y="254.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="952.5" y="254.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="0.5" y="262.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="8.5" y="262.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="944.5" y="262.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="952.5" y="262.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="0.5" y="270.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="8.5" y="270.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="944.5" y="270.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="952.5" y="270.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="0.5" y="278.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="8.5" y="278.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="944.5" y="278.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="952.5" y="278.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="0.5" y="286.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="8.5" y="286.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">└────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘</text>
+<text x="952.5" y="286.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="0.5" y="294.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│┌</text>
+<text x="24.5" y="294.5" font-family="monospace" font-size="7" fill="#3d8ba5" xml:space="preserve">Controls</text>
+<text x="96.5" y="294.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">──────────────────────────────────────────────────────────────────────────────────────────────────────────┐│</text>
+<text x="0.5" y="302.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">││</text>
+<text x="16.5" y="302.5" font-family="monospace" font-size="7" fill="#5fd7ff" xml:space="preserve" font-weight="bold">Tab</text>
+<text x="48.5" y="302.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">PRs ·</text>
+<text x="96.5" y="302.5" font-family="monospace" font-size="7" fill="#5fd7ff" xml:space="preserve" font-weight="bold">↑↓</text>
+<text x="120.5" y="302.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">move ·</text>
+<text x="176.5" y="302.5" font-family="monospace" font-size="7" fill="#5fd7ff" xml:space="preserve" font-weight="bold">enter</text>
+<text x="224.5" y="302.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">detail ·</text>
+<text x="296.5" y="302.5" font-family="monospace" font-size="7" fill="#5fd7ff" xml:space="preserve" font-weight="bold">r</text>
+<text x="312.5" y="302.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">read ·</text>
+<text x="368.5" y="302.5" font-family="monospace" font-size="7" fill="#5fd7ff" xml:space="preserve" font-weight="bold">a</text>
+<text x="384.5" y="302.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">all ·</text>
+<text x="432.5" y="302.5" font-family="monospace" font-size="7" fill="#5fd7ff" xml:space="preserve" font-weight="bold">u</text>
+<text x="448.5" y="302.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">unread ·</text>
+<text x="520.5" y="302.5" font-family="monospace" font-size="7" fill="#5fd7ff" xml:space="preserve" font-weight="bold">p</text>
+<text x="536.5" y="302.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">scope ·</text>
+<text x="600.5" y="302.5" font-family="monospace" font-size="7" fill="#5fd7ff" xml:space="preserve" font-weight="bold">,</text>
+<text x="616.5" y="302.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">opts ·</text>
+<text x="672.5" y="302.5" font-family="monospace" font-size="7" fill="#5fd7ff" xml:space="preserve" font-weight="bold">q</text>
+<text x="688.5" y="302.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">quit</text>
+<text x="944.5" y="302.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">││</text>
+<text x="0.5" y="310.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│└────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘│</text>
+<text x="0.5" y="318.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘</text>
+</svg>

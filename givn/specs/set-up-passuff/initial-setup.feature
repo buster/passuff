@@ -16,6 +16,8 @@ Feature: Initial setup
     When  the developer opens the inbox TUI
     Then  the TUI shows "personal"
     And  the exit status is 0
+    Then  record visual reference "docs/design/screens/inbox/80x24--setup.svg"
+    And  record visual reference "docs/design/screens/inbox/120x40--setup.svg"
 
   @initial-setup
   Scenario: Setup creates a token environment account

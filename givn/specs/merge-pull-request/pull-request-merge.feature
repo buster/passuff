@@ -461,3 +461,5 @@ Feature: Pull request merge
     When  the developer opens the inbox TUI with keys "tab,m,y"
     Then  the TUI shows "merged acme/api#42"
     And  the exit status is 0
+    Then  record visual reference "docs/design/screens/inbox/80x24--merged.svg"
+    And  record visual reference "docs/design/screens/inbox/120x40--merged.svg"
