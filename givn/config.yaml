@@ -13,7 +13,7 @@
 # ============================================================================
 
 # Managed by givn. Do not delete the next line.
-givn_config_version: "1.0.0"
+givn_config_version: "1.1.0"
 
 # --- Test runner -------------------------------------------------------------
 # The command givn invokes to run your test suite. Configured in
@@ -24,6 +24,41 @@ givn_config_version: "1.0.0"
 # non-zero — so nothing ever falsely reports GREEN until you configure a
 # real runner in givn/commands.yaml.
 #
+
+# --- User interfaces ----------------------------------------------------------
+# Declare the project's external interfaces with the top-level `user-interfaces`
+# key as a scalar or list of `web`, `tui`, `cli`, and `none`. `web` and `tui`
+# activate the durable `docs/design/` visual contract and its fail-closed gates;
+# `cli` keeps the transcript contract; `none` exempts libraries, APIs, and
+# machine-only tools; hybrids such as `[cli, web]` are accepted. `none` cannot
+# be combined with another value, and duplicates, unknown values, and empty
+# declarations are refused without rewriting this file. The bare `interfaces`
+# key is refused by name. The declaration is required in Givn 1.1.0: an absent
+# key is the rejected legacy visual path, reported by `givn status` and refused
+# by `givn lint` and every visual gate until `user-interfaces` is declared
+# (`givn upgrade` prepares the visual migration change).
+#
+# The declaration is frozen in each change's `config-lock.yaml` as
+# `user-interfaces`; a lock without the key follows the current project
+# declaration.
+#
+# user-interfaces: [web]
+
+# --- Visual approval policy ---------------------------------------------------
+# The top-level `visual-approval` key controls whether a declared `web` or
+# `tui` visual change, or an adopted ISE rebuild, requires a human approval
+# receipt before review and archive pass. Accepted scalar values are `required`
+# and `optional`; an absent key resolves `optional`, and an invalid value is
+# refused by name without rewriting this file. The policy and the generic
+# approval flow are core visual contract and work without the `ise` addon; the
+# key never belongs in `givn/ise.yaml`, which refuses it. The resolved policy
+# is frozen in each change's `config-lock.yaml` when the change starts, so a
+# mid-change edit applies only to later changes. The flow is harness-neutral
+# and agent-mediated through `givn visual request`, `givn visual approve`, and
+# `givn visual reject` with the default `agent-mediated` channel or an
+# interactive-terminal `tty` channel.
+#
+# visual-approval: required
 
 # --- Coverage gate (archive-level, requires addons.coverage: true) ------------
 # Commands that run tests with coverage instrumentation. Configured in
@@ -149,9 +184,9 @@ givn_config_version: "1.0.0"
 #                          # Toggle with: givn addons enable|disable <name>, or
 #                          # `givn addons list` to see all known addons.
 #
-# The dev-principles, architecture-principles, and challenge instructions
-# and the givn-dev-principles and givn-challenge skills are built-in core
-# behavior. They are not addons and have no addon setting.
+# The architecture-principles and challenge instructions and the
+# givn-challenge skill are built-in core behavior. They are not addons and
+# have no addon setting.
 
 # --- arc42 documentation (requires addons.arc42: true) -----------------------
 # Durable arc42 chapters live at the fixed path `docs/arc42/`, using the
