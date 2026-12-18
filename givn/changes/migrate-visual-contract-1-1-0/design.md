@@ -103,7 +103,9 @@ No new dependency is added. The snapshot renderer is a small internal module in
 `--visual-snapshot-dir` outputs during `--snapshot`, and the e2e harness copies
 the requested screen/size file into the change evidence. The hidden flag is
 test infrastructure and is not part of the user-facing keymap or command
-documentation.
+documentation. The `test-support` feature gates a `PASSUFF_CHECKED_AT` clock
+override in `passuff-core`, and e2e children receive a fixed timestamp so the
+activity detail evidence is deterministic across runs.
 
 ## Decisions
 
@@ -143,6 +145,7 @@ Single-scenario run command:
 | `ScopePicker::snapshot_svg` | method | Render the scope picker into the snapshot buffer at a requested size. |
 | `write_visual_snapshots` | `fn(&Path, &str, impl Fn(u16, u16) -> String)` | Write the `80x24` and `120x40` SVG snapshots for a `--snapshot` invocation. |
 | `World::record_visual_reference` | method | Copy the rendered screen/size SVG into the active change evidence or compare it with the canonical reference. |
+| `checked_at_now` | `fn() -> String` | Return `PASSUFF_CHECKED_AT` when the `test-support` feature is enabled and the value is RFC 3339, otherwise the wall clock. |
 
 ## Strict Mode (mandatory)
 

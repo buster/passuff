@@ -12,7 +12,7 @@ keywords = ["github", "pull-requests", "notifications", "cli", "tui"]
 categories = ["command-line-utilities"]
 
 [features]
-test-support = []
+test-support = ["passuff-core/test-support"]
 
 [[bin]]
 name = "passuff"

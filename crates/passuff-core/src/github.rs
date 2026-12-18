@@ -319,7 +319,7 @@ impl GitHubApiAdapter {
             login,
             pull_requests,
             discovered,
-            checked_at: Utc::now().to_rfc3339(),
+            checked_at: checked_at_now(),
         })
     }
 
@@ -735,6 +735,16 @@ impl GitHubApiAdapter {
             .map_err(|error| GitHubError::Transport(error.to_string()))?;
         Ok((status, body))
     }
+}
+
+fn checked_at_now() -> String {
+    #[cfg(feature = "test-support")]
+    if let Ok(value) = std::env::var("PASSUFF_CHECKED_AT") {
+        if chrono::DateTime::parse_from_rfc3339(&value).is_ok() {
+            return value;
+        }
+    }
+    Utc::now().to_rfc3339()
 }
 
 fn rest_base(graphql_url: &Url) -> String {

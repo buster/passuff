@@ -26,8 +26,9 @@ Rebuild skip confirmed: The migration changes documentation, delta specification
 - **Commit cross-check:** all 12 scenario tasks record commit
   `1f4ff6f7d9f9f4c0b912335714a33d66fd368471` with batch label
   `visual-contract-migration`.
-- **Determinism:** two consecutive e2e delta runs produced identical SHA-256
-  hashes for all 24 screen evidence SVGs.
+- **Determinism:** two consecutive e2e delta runs across a minute boundary
+  produced identical SHA-256 hashes for all 24 screen evidence SVGs; the
+  `test-support` clock override fixes the fetched timestamp in activity detail.
 - **Interaction inventory:** unchanged from the seven owning use cases; each
   modified scenario keeps its existing normalized action and adds visual
   reference steps only.

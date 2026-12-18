@@ -856,6 +856,7 @@ impl World {
 
     pub fn configure_child(&self, command: &mut Command) {
         command.env("PASSUFF_E2E_TOKEN", "e2e-token");
+        command.env("PASSUFF_CHECKED_AT", "2026-11-02T12:00:30Z");
         if let Ok(parent) = std::env::var("LLVM_PROFILE_FILE") {
             let directory = std::path::Path::new(&parent)
                 .parent()

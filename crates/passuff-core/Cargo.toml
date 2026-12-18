@@ -10,6 +10,9 @@ publish = ["crates-io"]
 description = "UI-agnostic GitHub pull request observation and notification core for passuff"
 keywords = ["github", "pull-requests", "notifications"]
 
+[features]
+test-support = []
+
 [dependencies]
 async-trait = "0.1"
 chrono = { version = "0.4", features = ["serde"] }
