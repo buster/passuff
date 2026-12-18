@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="24" viewBox="0 0 640 192" style="width:640px;height:192px" shape-rendering="crispEdges">
+<rect x="0" y="0" width="640" height="192" fill="#000000"/>
+<text x="0.5" y="6.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">┌</text>
+<text x="16.5" y="6.5" font-family="monospace" font-size="7" fill="#a5a5a5" xml:space="preserve" font-weight="bold">passuff</text>
+<text x="80.5" y="6.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">— Inbox ─────────────────────────────────────────────────────────────┐</text>
+<text x="0.5" y="14.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="8.5" y="14.5" font-family="monospace" font-size="7" fill="#ffffff" xml:space="preserve">personal</text>
+<text x="80.5" y="14.5" font-family="monospace" font-size="7" fill="#5fd7ff" xml:space="preserve">@octo-personal</text>
+<text x="216.5" y="14.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">|   watch scope:</text>
+<text x="352.5" y="14.5" font-family="monospace" font-size="7" fill="#ffffff" xml:space="preserve">watching nothing</text>
+<text x="632.5" y="14.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="0.5" y="22.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="632.5" y="22.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="0.5" y="30.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="8.5" y="30.5" font-family="monospace" font-size="7" fill="#ffaf00" xml:space="preserve" font-weight="bold">0</text>
+<text x="24.5" y="30.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">unread of</text>
+<text x="104.5" y="30.5" font-family="monospace" font-size="7" fill="#ffffff" xml:space="preserve">0</text>
+<text x="136.5" y="30.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">|   Focus:</text>
+<text x="224.5" y="30.5" font-family="monospace" font-size="7" fill="#5fd7ff" xml:space="preserve" font-weight="bold">activity</text>
+<text x="632.5" y="30.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="0.5" y="38.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│┌ Watched pull requests · filtered · sort: updated ↓ ────────────────────────┐│</text>
+<text x="0.5" y="46.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">││</text>
+<text x="16.5" y="46.5" font-family="monospace" font-size="7" fill="#d0d0d0" xml:space="preserve">no watched pull requests</text>
+<text x="624.5" y="46.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">││</text>
+<text x="0.5" y="54.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">││</text>
+<text x="624.5" y="54.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">││</text>
+<text x="0.5" y="62.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">││</text>
+<text x="624.5" y="62.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">││</text>
+<text x="0.5" y="70.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">││</text>
+<text x="624.5" y="70.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">││</text>
+<text x="0.5" y="78.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">││</text>
+<text x="624.5" y="78.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">││</text>
+<text x="0.5" y="86.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│└────────────────────────────────────────────────────────────────────────────┘│</text>
+<text x="0.5" y="94.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="8.5" y="94.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">┌</text>
+<text x="24.5" y="94.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve" font-weight="bold">Activity</text>
+<text x="96.5" y="94.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">──────────────────────────────────────────────────────────────────┐</text>
+<text x="632.5" y="94.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="0.5" y="102.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="8.5" y="102.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="16.5" y="102.5" font-family="monospace" font-size="7" fill="#d0d0d0" xml:space="preserve">no activity yet</text>
+<text x="624.5" y="102.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="632.5" y="102.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="0.5" y="110.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="8.5" y="110.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="624.5" y="110.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="632.5" y="110.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="0.5" y="118.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="8.5" y="118.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="624.5" y="118.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="632.5" y="118.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="0.5" y="126.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="8.5" y="126.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="624.5" y="126.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="632.5" y="126.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="0.5" y="134.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="8.5" y="134.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="624.5" y="134.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="632.5" y="134.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="0.5" y="142.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="8.5" y="142.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="624.5" y="142.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="632.5" y="142.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="0.5" y="150.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="8.5" y="150.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="624.5" y="150.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">│</text>
+<text x="632.5" y="150.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="0.5" y="158.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="8.5" y="158.5" font-family="monospace" font-size="7" fill="#0dbc79" xml:space="preserve">└────────────────────────────────────────────────────────────────────────────┘</text>
+<text x="632.5" y="158.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│</text>
+<text x="0.5" y="166.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│┌</text>
+<text x="24.5" y="166.5" font-family="monospace" font-size="7" fill="#3d8ba5" xml:space="preserve">Controls</text>
+<text x="96.5" y="166.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">──────────────────────────────────────────────────────────────────┐│</text>
+<text x="0.5" y="174.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">││</text>
+<text x="16.5" y="174.5" font-family="monospace" font-size="7" fill="#5fd7ff" xml:space="preserve" font-weight="bold">Tab</text>
+<text x="48.5" y="174.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">PRs ·</text>
+<text x="96.5" y="174.5" font-family="monospace" font-size="7" fill="#5fd7ff" xml:space="preserve" font-weight="bold">↑↓</text>
+<text x="120.5" y="174.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">move ·</text>
+<text x="176.5" y="174.5" font-family="monospace" font-size="7" fill="#5fd7ff" xml:space="preserve" font-weight="bold">enter</text>
+<text x="224.5" y="174.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">detail ·</text>
+<text x="296.5" y="174.5" font-family="monospace" font-size="7" fill="#5fd7ff" xml:space="preserve" font-weight="bold">r</text>
+<text x="312.5" y="174.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">read ·</text>
+<text x="368.5" y="174.5" font-family="monospace" font-size="7" fill="#5fd7ff" xml:space="preserve" font-weight="bold">a</text>
+<text x="384.5" y="174.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">all ·</text>
+<text x="432.5" y="174.5" font-family="monospace" font-size="7" fill="#5fd7ff" xml:space="preserve" font-weight="bold">u</text>
+<text x="448.5" y="174.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">unread ·</text>
+<text x="520.5" y="174.5" font-family="monospace" font-size="7" fill="#5fd7ff" xml:space="preserve" font-weight="bold">p</text>
+<text x="536.5" y="174.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">scope ·</text>
+<text x="600.5" y="174.5" font-family="monospace" font-size="7" fill="#5fd7ff" xml:space="preserve" font-weight="bold">,</text>
+<text x="616.5" y="174.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">o││</text>
+<text x="0.5" y="182.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">│└────────────────────────────────────────────────────────────────────────────┘│</text>
+<text x="0.5" y="190.5" font-family="monospace" font-size="7" fill="#878787" xml:space="preserve">└──────────────────────────────────────────────────────────────────────────────┘</text>
+</svg>

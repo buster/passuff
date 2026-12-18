@@ -195,6 +195,8 @@ pub struct World {
     pub fail_state_write: bool,
     pub tui_app: Option<TuiApp>,
     pub scope_picker: Option<passuff::scope::ScopePicker>,
+    pub visual_snapshot_dir: Option<TempDir>,
+    pub visual_snapshot_screen: Option<String>,
     pub tui_closed: bool,
     pub observation: Option<ObservationSession>,
     observation_gateway: Option<FakeGateway>,
@@ -266,6 +268,8 @@ impl Default for World {
             watch_scope: Vec::new(),
             fail_state_write: false,
             tui_app: None,
+            visual_snapshot_dir: None,
+            visual_snapshot_screen: None,
             tui_closed: false,
             observation: None,
             observation_gateway: None,
@@ -297,6 +301,40 @@ impl std::fmt::Debug for World {
     }
 }
 
+fn active_change_dir(project_root: &std::path::Path) -> Option<PathBuf> {
+    let features = std::env::var("GIVN_FEATURES").ok();
+    if let Some(features) = features.as_deref() {
+        let path = PathBuf::from(features);
+        let absolute = if path.is_absolute() {
+            path
+        } else {
+            project_root.join(path)
+        };
+        let components: Vec<_> = absolute.components().collect();
+        for window in components.windows(3) {
+            if window[0].as_os_str() == "givn" && window[1].as_os_str() == "changes" {
+                let id = window[2].as_os_str().to_string_lossy().to_string();
+                let dir = project_root.join("givn/changes").join(id);
+                if dir.is_dir() {
+                    return Some(dir);
+                }
+            }
+        }
+        let changes = project_root.join("givn/changes");
+        if absolute != changes {
+            return None;
+        }
+    }
+    let entries = std::fs::read_dir(project_root.join("givn/changes")).ok()?;
+    let mut directories: Vec<PathBuf> = entries
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| path.is_dir())
+        .collect();
+    directories.sort();
+    (directories.len() == 1).then(|| directories.remove(0))
+}
+
 impl World {
     pub fn state_path(&self) -> PathBuf {
         self.state_dir
@@ -304,6 +342,70 @@ impl World {
             .expect("state dir")
             .path()
             .join("state.json")
+    }
+
+    pub fn new_visual_snapshot_dir(&mut self, screen: &str) -> PathBuf {
+        let dir = TempDir::new().expect("visual snapshot dir");
+        let path = dir.path().to_path_buf();
+        self.visual_snapshot_dir = Some(dir);
+        self.visual_snapshot_screen = Some(screen.to_string());
+        path
+    }
+
+    pub fn record_visual_reference(&self, target: &str) {
+        let relative = target
+            .strip_prefix("docs/design/screens/")
+            .unwrap_or_else(|| panic!("visual reference target {target:?} is not canonical"));
+        let (screen, filename) = relative
+            .split_once('/')
+            .unwrap_or_else(|| panic!("visual reference target {target:?} has no screen"));
+        let (size, _) = filename
+            .split_once("--")
+            .unwrap_or_else(|| panic!("visual reference target {target:?} has no size"));
+        let recorded_screen = self
+            .visual_snapshot_screen
+            .as_deref()
+            .unwrap_or_else(|| panic!("no visual snapshot was recorded for {target:?}"));
+        assert_eq!(
+            recorded_screen, screen,
+            "visual reference {target:?} does not match the recorded screen {recorded_screen:?}"
+        );
+        let snapshot_dir = self
+            .visual_snapshot_dir
+            .as_ref()
+            .unwrap_or_else(|| panic!("no visual snapshot directory for {target:?}"));
+        let source = snapshot_dir.path().join(format!("{screen}-{size}.svg"));
+        let bytes = std::fs::read(&source).unwrap_or_else(|error| {
+            panic!(
+                "read rendered snapshot {} for {target:?}: {error}",
+                source.display()
+            )
+        });
+        let project_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .canonicalize()
+            .expect("project root");
+        if let Some(change_dir) = active_change_dir(&project_root) {
+            let destination = change_dir.join("evidence/visual/screens").join(relative);
+            if let Some(parent) = destination.parent() {
+                std::fs::create_dir_all(parent)
+                    .unwrap_or_else(|error| panic!("create {}: {error}", parent.display()));
+            }
+            std::fs::write(&destination, &bytes)
+                .unwrap_or_else(|error| panic!("write {}: {error}", destination.display()));
+            return;
+        }
+        let canonical = project_root.join(target);
+        let expected = std::fs::read(&canonical).unwrap_or_else(|error| {
+            panic!(
+                "read canonical visual reference {}: {error}",
+                canonical.display()
+            )
+        });
+        assert_eq!(
+            bytes, expected,
+            "rendered visual reference for {target:?} differs from the canonical reference"
+        );
     }
 
     pub fn add_account(&mut self, label: &str, login: &str, invalid: bool) {

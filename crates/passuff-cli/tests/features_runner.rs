@@ -18,6 +18,8 @@ mod regular_steps;
 mod setup_steps;
 #[path = "steps/stacked_inbox.rs"]
 mod stacked_inbox_steps;
+#[path = "steps/visual_reference.rs"]
+mod visual_reference_steps;
 #[path = "steps/watch_scope.rs"]
 mod watch_scope_steps;
 #[path = "steps/watch_status.rs"]

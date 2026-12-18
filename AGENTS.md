@@ -2,6 +2,8 @@
 This project uses **givn** for spec-driven development. This block is
 auto-maintained by `givn init` / `givn skills sync`; do not edit it by hand.
 
+"Perfection is achieved, not when there is nothing more to add, but when there is nothing left to take away." Think thoroughly before cutting, take no shortcuts on effort, and keep only the essential.
+
 - Run `givn instructions` as the first action of every session. Do not
   search, grep, or inspect files to determine what to do next; this command
   reports the current project state and the next lifecycle step, including
@@ -46,15 +48,13 @@ auto-maintained by `givn init` / `givn skills sync`; do not edit it by hand.
 <!-- givn:begin:communication-policy -->
 ## Communication & Documentation Policy
 
-Presentation, wording, and documentation rules for this project.
-
 ### Tone
 
 - **Eliminate emojis.** No filler, hype, engagement bait, or motivational content.
 - **Assume high perception.** Do not simplify, soften, or mirror the reader's tone.
 - **Use blunt phrasing.** Directive, not conversational.
 - **Name the costs.** Replace "ensures reliable workflows" with "commands return non-zero when required artifacts are missing."
-- **Show examples.** What the user sees, what the code does, or what changes on disk. A label is not an example.
+- **Show examples.** What the user sees, what the code does, or what changes on disk.
 
 ### Wording
 
@@ -65,10 +65,11 @@ Presentation, wording, and documentation rules for this project.
 
 ### Documentation
 
-- **Point to artifacts.** Use copy-pasteable commands, inline chains (`propose` -> `implement` -> `verify`), or compact trees; do not describe layouts in prose.
+- **Point to artifacts.** Use copy-pasteable commands, inline chains (`propose` -> `implement` -> `verify`), or compact trees.
 - **Tabulate mappings.** Commands, flags, keybindings, config keys, and state mappings go into tables; never narrate key sequences.
 - **Lead with bold.** Start each bullet with a bold phrase naming the mechanism.
 - **Setup stays runnable.** Quick Start holds commands and a concrete example; validation rules, exit codes, and edge-case flags belong in reference material.
 - **No Gherkin in docs.** Rounding rules, fallback chains, truncation order, and exact error strings belong in spec files and `--help`.
 - **Update on scope.** Change user docs when top-level commands, primary config keys, or core workflows change.
+- **Omit what is unnecessary.** Do not create documentation that can be omitted without losing needed information.
 <!-- givn:end:communication-policy -->

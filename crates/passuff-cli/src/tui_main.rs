@@ -39,6 +39,8 @@ struct Args {
     state: Option<PathBuf>,
     #[arg(long)]
     snapshot: bool,
+    #[arg(long, value_name = "DIR", hide = true)]
+    visual_snapshot_dir: Option<PathBuf>,
     #[arg(long)]
     observe: bool,
     #[arg(long, value_name = "MILLIS")]
@@ -305,8 +307,20 @@ async fn main() {
             let known = editor.known_repositories(&config, &state);
             let picker = ScopePicker::new(&config, known);
             println!("{}", picker.snapshot());
+            if let Some(dir) = args.visual_snapshot_dir.as_deref() {
+                write_visual_snapshots(dir, "scope-picker", |width, height| {
+                    picker.snapshot_svg(width, height)
+                })
+                .expect("write visual snapshots");
+            }
         } else {
             println!("{}", app.snapshot());
+            if let Some(dir) = args.visual_snapshot_dir.as_deref() {
+                write_visual_snapshots(dir, "inbox", |width, height| {
+                    app.snapshot_svg(width, height)
+                })
+                .expect("write visual snapshots");
+            }
         }
         return;
     }
@@ -359,6 +373,22 @@ fn save_preferences(path: &Path, preferences: &TuiPreferences) -> Result<(), Str
     if let Err(error) = std::fs::rename(&temporary, path) {
         let _ = std::fs::remove_file(&temporary);
         return Err(format!("cannot save view settings: {error}"));
+    }
+    Ok(())
+}
+
+fn write_visual_snapshots(
+    dir: &Path,
+    screen: &str,
+    render: impl Fn(u16, u16) -> String,
+) -> std::io::Result<()> {
+    const SIZES: [(u16, u16, &str); 2] = [(80, 24, "80x24"), (120, 40, "120x40")];
+    std::fs::create_dir_all(dir)?;
+    for (width, height, label) in SIZES {
+        std::fs::write(
+            dir.join(format!("{screen}-{label}.svg")),
+            render(width, height),
+        )?;
     }
     Ok(())
 }

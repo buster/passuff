@@ -16,6 +16,9 @@ keep:
   - "docs/glossary.md"
   - "docs/domain-model.md"
 
+  # Durable visual design contract.
+  - "docs/design/**"
+
   # External contracts.
   - "README.md"
   - "docs/reference.md"

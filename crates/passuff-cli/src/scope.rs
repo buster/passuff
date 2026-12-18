@@ -427,6 +427,15 @@ impl ScopePicker {
             .join("\n")
     }
 
+    pub fn snapshot_svg(&self, width: u16, height: u16) -> String {
+        let backend = ratatui::backend::TestBackend::new(width, height);
+        let mut terminal = ratatui::Terminal::new(backend).expect("test terminal");
+        terminal
+            .draw(|frame| self.render(frame))
+            .expect("draw snapshot");
+        crate::snapshot_svg::render(terminal.backend().buffer(), width, height)
+    }
+
     pub fn handle_key(
         &mut self,
         key: KeyEvent,

@@ -8,6 +8,7 @@ pub mod live;
 pub mod notify_cli;
 pub mod scope;
 pub mod setup;
+mod snapshot_svg;
 pub mod sound;
 pub mod theme;
 pub mod transcript;

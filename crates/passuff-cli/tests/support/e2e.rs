@@ -498,9 +498,12 @@ impl World {
             .path()
             .join("config.toml");
         let state = self.e2e_state_path.clone().expect("e2e state");
+        let visual_dir = self.new_visual_snapshot_dir("inbox");
         let mut command = Command::new(env!("CARGO_BIN_EXE_passuff-tui"));
         command
             .arg("--snapshot")
+            .arg("--visual-snapshot-dir")
+            .arg(visual_dir)
             .arg("--config")
             .arg(config)
             .arg("--state")
@@ -520,10 +523,13 @@ impl World {
             .path()
             .join("config.toml");
         let state = self.e2e_state_path.clone().expect("e2e state");
+        let visual_dir = self.new_visual_snapshot_dir("scope-picker");
         let mut command = Command::new(env!("CARGO_BIN_EXE_passuff-tui"));
         command
             .arg("--snapshot")
             .arg("--picker")
+            .arg("--visual-snapshot-dir")
+            .arg(visual_dir)
             .arg("--config")
             .arg(config)
             .arg("--state")
@@ -565,11 +571,14 @@ impl World {
             .path()
             .join("config.toml");
         let state = self.e2e_state_path.clone().expect("e2e state");
+        let visual_dir = self.new_visual_snapshot_dir("inbox");
         let mut command = Command::new(env!("CARGO_BIN_EXE_passuff-tui"));
         command
             .arg("--snapshot")
             .arg("--keys")
             .arg(keys)
+            .arg("--visual-snapshot-dir")
+            .arg(visual_dir)
             .arg("--config")
             .arg(config)
             .arg("--state")
@@ -589,10 +598,13 @@ impl World {
             .path()
             .join("config.toml");
         let state = self.e2e_state_path.clone().expect("e2e state");
+        let visual_dir = self.new_visual_snapshot_dir("inbox");
         let mut command = Command::new(env!("CARGO_BIN_EXE_passuff-tui"));
         command
             .arg("--snapshot")
             .arg("--observe")
+            .arg("--visual-snapshot-dir")
+            .arg(visual_dir)
             .arg("--config")
             .arg(config)
             .arg("--state")
@@ -612,11 +624,14 @@ impl World {
             .path()
             .join("config.toml");
         let state = self.e2e_state_path.clone().expect("e2e state");
+        let visual_dir = self.new_visual_snapshot_dir("inbox");
         let mut command = Command::new(env!("CARGO_BIN_EXE_passuff-tui"));
         command
             .arg("--snapshot")
             .arg("--observe-for")
             .arg(millis.to_string())
+            .arg("--visual-snapshot-dir")
+            .arg(visual_dir)
             .arg("--config")
             .arg(config)
             .arg("--state")

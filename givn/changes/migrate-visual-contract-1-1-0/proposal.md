@@ -2,11 +2,13 @@
 
 ## Release note
 
-Givn 1.1.0 prepared this visual contract migration change after managed upgrade revision `6a87384d5024884cd956ace994a03f1bcf603613` from source version `1.0.0`.
+The terminal inbox and watch scope picker carry reviewed visual references at both required terminal capture sizes.
 
 ## Use-Case Context
 
 - Use-case ID: `migrate-visual-contract`
+- Confirmed Personas: `multi-account-developer`
+- Review kind: self-review
 
 ## Problem / Opportunity
 
@@ -32,3 +34,15 @@ There is no `Baseline references:` grammar, no import command, and no migration-
 - Importing legacy screenshots or accepting migration-only visual evidence.
 - Restoring acceptance of the legacy visual path.
 - Rewriting `givn/ise.yaml` or inventing missing design content.
+
+## Capability Routing
+
+| Proposed capability | Decision | Rationale |
+|---|---|---|
+| watch-scope | EXTEND watch-scope | The existing scenario adds the visual reference step for its rendered picker and inbox states. |
+| pull-request-merge | EXTEND pull-request-merge | The existing inbox merge scenario adds the visual reference step for the merged inbox state. |
+| activity-inbox | EXTEND activity-inbox | The existing TUI scenarios add visual reference steps for the observed inbox, activity detail, and closed-popup states. |
+| inbox-navigation | EXTEND inbox-navigation | The existing TUI scenarios add visual reference steps for navigation focus and live observation. |
+| stacked-inbox | EXTEND stacked-inbox | The existing stacked inbox scenario adds visual reference steps for the stack labels. |
+| initial-setup | EXTEND initial-setup | The existing first-run scenario adds visual reference steps for the opened inbox after setup. |
+| pull-request-branch-update | EXTEND pull-request-branch-update | The existing inbox update scenario adds visual reference steps for the updated status state. |
