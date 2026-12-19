@@ -54,7 +54,7 @@ The terminal UI has no CSS breakpoints. `tokens.json` declares the TUI capture s
 
 ## Visual reference mechanism
 
-Each affected `@e2e` scenario ends with the explicit step `Then record visual reference "docs/design/screens/<screen>/<screen-capture-size>--<state>.svg"`. The step renders the current terminal frame at the declared capture size into the active change evidence under `evidence/visual/screens/<screen>/<screen-capture-size>--<state>.svg`; it never writes under `docs/design/` during a change. Archive promotes the approved evidence to the canonical paths embedded in each screen description. Rendered frames are static and deterministic: no animation, spinner frame, or countdown is captured.
+Each affected `@e2e` scenario ends with the explicit step `Then record visual reference "docs/design/screens/<screen>/<screen-capture-size>--<state>.png"`. The step renders the current terminal frame at the declared capture size into the active change evidence under `evidence/visual/screens/<screen>/<screen-capture-size>--<state>.png`; it never writes under `docs/design/` during a change. Screen references are PNG images only; SVG is refused. Each declared capture size is rendered as a PNG image with those exact pixel dimensions: one terminal cell maps to one pixel, using the cell foreground color for painted cells and the background color for blank cells. Archive promotes the approved evidence to the canonical paths embedded in each screen description. Rendered frames are static and deterministic: no animation, spinner frame, or countdown is captured.
 
 ## Motion
 

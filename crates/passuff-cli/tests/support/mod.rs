@@ -353,6 +353,10 @@ impl World {
     }
 
     pub fn record_visual_reference(&self, target: &str) {
+        assert!(
+            target.ends_with(".png"),
+            "visual reference target {target:?} must be a PNG path"
+        );
         let relative = target
             .strip_prefix("docs/design/screens/")
             .unwrap_or_else(|| panic!("visual reference target {target:?} is not canonical"));
@@ -374,7 +378,7 @@ impl World {
             .visual_snapshot_dir
             .as_ref()
             .unwrap_or_else(|| panic!("no visual snapshot directory for {target:?}"));
-        let source = snapshot_dir.path().join(format!("{screen}-{size}.svg"));
+        let source = snapshot_dir.path().join(format!("{screen}-{size}.png"));
         let bytes = std::fs::read(&source).unwrap_or_else(|error| {
             panic!(
                 "read rendered snapshot {} for {target:?}: {error}",

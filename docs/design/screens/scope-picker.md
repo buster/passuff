@@ -31,7 +31,7 @@ There is no animated content; the picker renders a static frame. Reduced motion 
 
 ## References
 
-- ![scope-picker selected 80x24](scope-picker/80x24--selected.svg)
-- ![scope-picker selected 120x40](scope-picker/120x40--selected.svg)
-- ![scope-picker focus 80x24](scope-picker/80x24--focus.svg)
-- ![scope-picker focus 120x40](scope-picker/120x40--focus.svg)
+- ![scope-picker selected 80x24](scope-picker/80x24--selected.png)
+- ![scope-picker selected 120x40](scope-picker/120x40--selected.png)
+- ![scope-picker focus 80x24](scope-picker/80x24--focus.png)
+- ![scope-picker focus 120x40](scope-picker/120x40--focus.png)

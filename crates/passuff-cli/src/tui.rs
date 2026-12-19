@@ -2696,13 +2696,13 @@ impl TuiApp {
             .join("\n")
     }
 
-    pub fn snapshot_svg(&self, width: u16, height: u16) -> String {
+    pub fn snapshot_png(&self, width: u16, height: u16) -> Vec<u8> {
         let backend = TestBackend::new(width, height);
         let mut terminal = Terminal::new(backend).expect("test terminal");
         terminal
             .draw(|frame| self.render(frame))
             .expect("draw snapshot");
-        crate::snapshot_svg::render(terminal.backend().buffer(), width, height)
+        crate::snapshot_png::render(terminal.backend().buffer(), width, height)
     }
 }
 

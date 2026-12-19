@@ -309,7 +309,7 @@ async fn main() {
             println!("{}", picker.snapshot());
             if let Some(dir) = args.visual_snapshot_dir.as_deref() {
                 write_visual_snapshots(dir, "scope-picker", |width, height| {
-                    picker.snapshot_svg(width, height)
+                    picker.snapshot_png(width, height)
                 })
                 .expect("write visual snapshots");
             }
@@ -317,7 +317,7 @@ async fn main() {
             println!("{}", app.snapshot());
             if let Some(dir) = args.visual_snapshot_dir.as_deref() {
                 write_visual_snapshots(dir, "inbox", |width, height| {
-                    app.snapshot_svg(width, height)
+                    app.snapshot_png(width, height)
                 })
                 .expect("write visual snapshots");
             }
@@ -380,13 +380,13 @@ fn save_preferences(path: &Path, preferences: &TuiPreferences) -> Result<(), Str
 fn write_visual_snapshots(
     dir: &Path,
     screen: &str,
-    render: impl Fn(u16, u16) -> String,
+    render: impl Fn(u16, u16) -> Vec<u8>,
 ) -> std::io::Result<()> {
     const SIZES: [(u16, u16, &str); 2] = [(80, 24, "80x24"), (120, 40, "120x40")];
     std::fs::create_dir_all(dir)?;
     for (width, height, label) in SIZES {
         std::fs::write(
-            dir.join(format!("{screen}-{label}.svg")),
+            dir.join(format!("{screen}-{label}.png")),
             render(width, height),
         )?;
     }
