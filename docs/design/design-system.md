@@ -36,7 +36,7 @@ Layout uses whole terminal cells: `0` for tight table columns, `1` for border pa
 
 ## Breakpoints and screen capture sizes
 
-The terminal UI has no CSS breakpoints. `tokens.json` declares the TUI capture sizes `80x24` and `120x40`. At either size the header, pane borders, table rows, and footer remain visible; width-dependent table columns compress or truncate from the tail, and height-dependent panes show fewer rows. Modal overlays stay centered and bounded by the terminal area.
+The terminal UI has no CSS breakpoints. `tokens.json` declares the TUI capture grids `80x24` and `120x40` and pairs them with their screenshot pixel sizes: `80x24` cells are captured as `800x456` pixels and `120x40` cells as `1200x760` pixels (DejaVu Sans Mono at size 12 in a foot terminal). At either grid the header, pane borders, table rows, and footer remain visible; width-dependent table columns compress or truncate from the tail, and height-dependent panes show fewer rows. Modal overlays stay centered and bounded by the terminal area.
 
 ## Accessibility
 
@@ -54,7 +54,9 @@ The terminal UI has no CSS breakpoints. `tokens.json` declares the TUI capture s
 
 ## Visual reference mechanism
 
-Each affected `@e2e` scenario ends with the explicit step `Then record visual reference "docs/design/screens/<screen>/<screen-capture-size>--<state>.png"`. The step renders the current terminal frame at the declared capture size into the active change evidence under `evidence/visual/screens/<screen>/<screen-capture-size>--<state>.png`; it never writes under `docs/design/` during a change. Screen references are PNG images only; SVG is refused. Each declared capture size is rendered as a PNG image with those exact pixel dimensions: one terminal cell maps to one pixel, using the cell foreground color for painted cells and the background color for blank cells. Archive promotes the approved evidence to the canonical paths embedded in each screen description. Rendered frames are static and deterministic: no animation, spinner frame, or countdown is captured.
+Each affected `@e2e` scenario ends with the explicit step `Then record visual reference "docs/design/screens/<screen>/<screen-capture-size>--<state>.png"`. The step renders the current terminal frame as a real screenshot at the declared capture size and writes it to `evidence/visual/screens/<screen>/<screen-capture-size>--<state>.png` under the active change directory. It never writes under `docs/design/` during a change; archive promotes the evidence to the canonical path. Outside an active change, the step compares the captured PNG bytes with the canonical reference and fails on a mismatch.
+
+The capture harness starts a headless Wayland compositor (`sway` with `WLR_BACKENDS=headless` and the pixman renderer), opens the real `passuff-tui` binary in a `foot` terminal at the requested cell grid, waits for the static frame, and captures the compositor output with `grim`. The PNG dimensions are the declared pixel sizes (`800x456` for `80x24` cells, `1200x760` for `120x40` cells), and the screenshot shows the actual terminal-rendered text, borders, colors, and overlays. Rendered frames are frozen: the static frame path does not run the observation/spinner loop, so no animation, spinner frame, or countdown is captured.
 
 ## Motion
 

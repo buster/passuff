@@ -144,6 +144,17 @@ impl PullRequestFixture {
     }
 }
 
+#[derive(Debug, Clone)]
+pub struct PendingVisualCapture {
+    pub screen: String,
+    pub config_path: PathBuf,
+    pub state_path: PathBuf,
+    pub config_backup: Option<Vec<u8>>,
+    pub state_backup: Option<Vec<u8>>,
+    pub args: Vec<String>,
+    pub wait_ms: u64,
+}
+
 #[derive(cucumber::World)]
 pub struct World {
     pub accounts: BTreeMap<String, AccountFixture>,
@@ -195,8 +206,8 @@ pub struct World {
     pub fail_state_write: bool,
     pub tui_app: Option<TuiApp>,
     pub scope_picker: Option<passuff::scope::ScopePicker>,
-    pub visual_snapshot_dir: Option<TempDir>,
-    pub visual_snapshot_screen: Option<String>,
+    pub pending_visual_capture: Option<PendingVisualCapture>,
+    pub visual_screenshot_dir: Option<TempDir>,
     pub tui_closed: bool,
     pub observation: Option<ObservationSession>,
     observation_gateway: Option<FakeGateway>,
@@ -268,8 +279,8 @@ impl Default for World {
             watch_scope: Vec::new(),
             fail_state_write: false,
             tui_app: None,
-            visual_snapshot_dir: None,
-            visual_snapshot_screen: None,
+            pending_visual_capture: None,
+            visual_screenshot_dir: None,
             tui_closed: false,
             observation: None,
             observation_gateway: None,
@@ -298,6 +309,22 @@ impl std::fmt::Debug for World {
             .field("pull_requests", &self.pull_requests.len())
             .field("e2e", &self.e2e)
             .finish()
+    }
+}
+
+fn restore_backup(path: &std::path::Path, backup: &Option<Vec<u8>>) {
+    match backup {
+        Some(bytes) => {
+            std::fs::write(path, bytes)
+                .unwrap_or_else(|error| panic!("restore {}: {error}", path.display()));
+        }
+        None => {
+            if let Err(error) = std::fs::remove_file(path) {
+                if error.kind() != std::io::ErrorKind::NotFound {
+                    panic!("remove {}: {error}", path.display());
+                }
+            }
+        }
     }
 }
 
@@ -344,15 +371,29 @@ impl World {
             .join("state.json")
     }
 
-    pub fn new_visual_snapshot_dir(&mut self, screen: &str) -> PathBuf {
-        let dir = TempDir::new().expect("visual snapshot dir");
-        let path = dir.path().to_path_buf();
-        self.visual_snapshot_dir = Some(dir);
-        self.visual_snapshot_screen = Some(screen.to_string());
-        path
+    pub fn begin_visual_capture(
+        &mut self,
+        screen: &str,
+        config_path: &std::path::Path,
+        state_path: &std::path::Path,
+        args: Vec<String>,
+        wait_ms: u64,
+    ) {
+        let config_backup = std::fs::read(config_path).ok();
+        let state_backup = std::fs::read(state_path).ok();
+        self.visual_screenshot_dir = Some(TempDir::new().expect("visual screenshot dir"));
+        self.pending_visual_capture = Some(PendingVisualCapture {
+            screen: screen.to_string(),
+            config_path: config_path.to_path_buf(),
+            state_path: state_path.to_path_buf(),
+            config_backup,
+            state_backup,
+            args,
+            wait_ms,
+        });
     }
 
-    pub fn record_visual_reference(&self, target: &str) {
+    pub fn record_visual_reference(&mut self, target: &str) {
         assert!(
             target.ends_with(".png"),
             "visual reference target {target:?} must be a PNG path"
@@ -366,29 +407,83 @@ impl World {
         let (size, _) = filename
             .split_once("--")
             .unwrap_or_else(|| panic!("visual reference target {target:?} has no size"));
-        let recorded_screen = self
-            .visual_snapshot_screen
-            .as_deref()
-            .unwrap_or_else(|| panic!("no visual snapshot was recorded for {target:?}"));
+        let capture = self
+            .pending_visual_capture
+            .clone()
+            .unwrap_or_else(|| panic!("no TUI capture was recorded for {target:?}"));
         assert_eq!(
-            recorded_screen, screen,
-            "visual reference {target:?} does not match the recorded screen {recorded_screen:?}"
+            capture.screen, screen,
+            "visual reference {target:?} does not match the recorded screen {:?}",
+            capture.screen
         );
-        let snapshot_dir = self
-            .visual_snapshot_dir
-            .as_ref()
-            .unwrap_or_else(|| panic!("no visual snapshot directory for {target:?}"));
-        let source = snapshot_dir.path().join(format!("{screen}-{size}.png"));
-        let bytes = std::fs::read(&source).unwrap_or_else(|error| {
-            panic!(
-                "read rendered snapshot {} for {target:?}: {error}",
-                source.display()
-            )
-        });
         let project_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../..")
             .canonicalize()
             .expect("project root");
+        let tokens: serde_json::Value = serde_json::from_str(
+            &std::fs::read_to_string(project_root.join("docs/design/tokens.json"))
+                .expect("read docs/design/tokens.json"),
+        )
+        .expect("parse docs/design/tokens.json");
+        let pixels = tokens["screen_capture_sizes"]["tui"]
+            .as_array()
+            .and_then(|entries| {
+                entries
+                    .iter()
+                    .find(|entry| entry["cells"].as_str() == Some(size))
+            })
+            .and_then(|entry| entry["pixels"].as_str())
+            .unwrap_or_else(|| panic!("tokens.json has no tui pixel size for cells {size}"))
+            .to_string();
+        let screenshot_dir = self
+            .visual_screenshot_dir
+            .as_ref()
+            .unwrap_or_else(|| panic!("no visual screenshot directory for {target:?}"))
+            .path()
+            .to_path_buf();
+        let shot_path = screenshot_dir.join(format!("{screen}-{size}.png"));
+        if !shot_path.is_file() {
+            restore_backup(&capture.config_path, &capture.config_backup);
+            restore_backup(&capture.state_path, &capture.state_backup);
+            let script = project_root.join("scripts/tui-screenshot.py");
+            let mut command = std::process::Command::new("python3");
+            command
+                .arg(&script)
+                .arg("--output")
+                .arg(&shot_path)
+                .arg("--pixels")
+                .arg(&pixels)
+                .arg("--cells")
+                .arg(size)
+                .arg("--binary")
+                .arg(env!("CARGO_BIN_EXE_passuff-tui"))
+                .arg("--config")
+                .arg(&capture.config_path)
+                .arg("--state")
+                .arg(&capture.state_path)
+                .arg("--wait-ms")
+                .arg(capture.wait_ms.to_string());
+            for arg in &capture.args {
+                command.arg(format!("--arg={arg}"));
+            }
+            self.configure_child(&mut command);
+            let output = command
+                .output()
+                .unwrap_or_else(|error| panic!("run tui screenshot for {target:?}: {error}"));
+            assert!(
+                output.status.success(),
+                "tui screenshot for {target:?} failed with {}: stdout={} stderr={}",
+                output.status,
+                String::from_utf8_lossy(&output.stdout),
+                String::from_utf8_lossy(&output.stderr)
+            );
+        }
+        let bytes = std::fs::read(&shot_path).unwrap_or_else(|error| {
+            panic!(
+                "read rendered screenshot {} for {target:?}: {error}",
+                shot_path.display()
+            )
+        });
         if let Some(change_dir) = active_change_dir(&project_root) {
             let destination = change_dir.join("evidence/visual/screens").join(relative);
             if let Some(parent) = destination.parent() {

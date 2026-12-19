@@ -498,12 +498,11 @@ impl World {
             .path()
             .join("config.toml");
         let state = self.e2e_state_path.clone().expect("e2e state");
-        let visual_dir = self.new_visual_snapshot_dir("inbox");
+        let args: Vec<String> = Vec::new();
+        self.begin_visual_capture("inbox", &config, &state, args, 1500);
         let mut command = Command::new(env!("CARGO_BIN_EXE_passuff-tui"));
         command
             .arg("--snapshot")
-            .arg("--visual-snapshot-dir")
-            .arg(visual_dir)
             .arg("--config")
             .arg(config)
             .arg("--state")
@@ -523,37 +522,36 @@ impl World {
             .path()
             .join("config.toml");
         let state = self.e2e_state_path.clone().expect("e2e state");
-        let visual_dir = self.new_visual_snapshot_dir("scope-picker");
-        let mut command = Command::new(env!("CARGO_BIN_EXE_passuff-tui"));
-        command
-            .arg("--snapshot")
-            .arg("--picker")
-            .arg("--visual-snapshot-dir")
-            .arg(visual_dir)
-            .arg("--config")
-            .arg(config)
-            .arg("--state")
-            .arg(state);
+        let mut args: Vec<String> = vec!["--picker".to_string()];
         match action {
             "select" => {
-                command
-                    .arg("--scope-select")
-                    .arg(value.expect("repository"));
+                args.push("--scope-select".to_string());
+                args.push(value.expect("repository").to_string());
             }
             "deselect" => {
-                command
-                    .arg("--scope-deselect")
-                    .arg(value.expect("repository"));
+                args.push("--scope-deselect".to_string());
+                args.push(value.expect("repository").to_string());
             }
             "focus-set" => {
-                command.arg("--focus-set").arg(value.expect("relations"));
+                args.push("--focus-set".to_string());
+                args.push(value.expect("relations").to_string());
             }
             "mode" => {
-                command.arg("--scope-mode").arg(value.expect("mode"));
+                args.push("--scope-mode".to_string());
+                args.push(value.expect("mode").to_string());
             }
             "picker" => {}
             other => panic!("unknown scope action {other}"),
         }
+        self.begin_visual_capture("scope-picker", &config, &state, args.clone(), 1500);
+        let mut command = Command::new(env!("CARGO_BIN_EXE_passuff-tui"));
+        command
+            .arg("--snapshot")
+            .args(&args)
+            .arg("--config")
+            .arg(config)
+            .arg("--state")
+            .arg(state);
         self.configure_child(&mut command);
         let output = command.output().expect("run passuff-tui scope");
         self.last_status = output.status.code().unwrap_or(3);
@@ -571,14 +569,12 @@ impl World {
             .path()
             .join("config.toml");
         let state = self.e2e_state_path.clone().expect("e2e state");
-        let visual_dir = self.new_visual_snapshot_dir("inbox");
+        let args = vec!["--keys".to_string(), keys.to_string()];
+        self.begin_visual_capture("inbox", &config, &state, args.clone(), 1500);
         let mut command = Command::new(env!("CARGO_BIN_EXE_passuff-tui"));
         command
             .arg("--snapshot")
-            .arg("--keys")
-            .arg(keys)
-            .arg("--visual-snapshot-dir")
-            .arg(visual_dir)
+            .args(&args)
             .arg("--config")
             .arg(config)
             .arg("--state")
@@ -598,13 +594,12 @@ impl World {
             .path()
             .join("config.toml");
         let state = self.e2e_state_path.clone().expect("e2e state");
-        let visual_dir = self.new_visual_snapshot_dir("inbox");
+        let args = vec!["--observe".to_string()];
+        self.begin_visual_capture("inbox", &config, &state, args.clone(), 2000);
         let mut command = Command::new(env!("CARGO_BIN_EXE_passuff-tui"));
         command
             .arg("--snapshot")
-            .arg("--observe")
-            .arg("--visual-snapshot-dir")
-            .arg(visual_dir)
+            .args(&args)
             .arg("--config")
             .arg(config)
             .arg("--state")
@@ -624,14 +619,12 @@ impl World {
             .path()
             .join("config.toml");
         let state = self.e2e_state_path.clone().expect("e2e state");
-        let visual_dir = self.new_visual_snapshot_dir("inbox");
+        let args = vec!["--observe-for".to_string(), millis.to_string()];
+        self.begin_visual_capture("inbox", &config, &state, args.clone(), millis + 1500);
         let mut command = Command::new(env!("CARGO_BIN_EXE_passuff-tui"));
         command
             .arg("--snapshot")
-            .arg("--observe-for")
-            .arg(millis.to_string())
-            .arg("--visual-snapshot-dir")
-            .arg(visual_dir)
+            .args(&args)
             .arg("--config")
             .arg(config)
             .arg("--state")

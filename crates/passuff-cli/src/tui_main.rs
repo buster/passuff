@@ -39,8 +39,8 @@ struct Args {
     state: Option<PathBuf>,
     #[arg(long)]
     snapshot: bool,
-    #[arg(long, value_name = "DIR", hide = true)]
-    visual_snapshot_dir: Option<PathBuf>,
+    #[arg(long, hide = true)]
+    static_frame: bool,
     #[arg(long)]
     observe: bool,
     #[arg(long, value_name = "MILLIS")]
@@ -307,22 +307,29 @@ async fn main() {
             let known = editor.known_repositories(&config, &state);
             let picker = ScopePicker::new(&config, known);
             println!("{}", picker.snapshot());
-            if let Some(dir) = args.visual_snapshot_dir.as_deref() {
-                write_visual_snapshots(dir, "scope-picker", |width, height| {
-                    picker.snapshot_png(width, height)
-                })
-                .expect("write visual snapshots");
-            }
         } else {
             println!("{}", app.snapshot());
-            if let Some(dir) = args.visual_snapshot_dir.as_deref() {
-                write_visual_snapshots(dir, "inbox", |width, height| {
-                    app.snapshot_png(width, height)
-                })
-                .expect("write visual snapshots");
-            }
         }
         return;
+    }
+    if args.static_frame {
+        let mut stdout = std::io::stdout();
+        let _ = execute!(stdout, EnterAlternateScreen, crossterm::cursor::Hide);
+        let mut terminal = Terminal::new(CrosstermBackend::new(stdout)).expect("terminal");
+        let _ = terminal.clear();
+        if args.picker {
+            let config = config.expect("validated configuration");
+            let state = state_store.load().await.unwrap_or_default();
+            let known = editor.known_repositories(&config, &state);
+            let picker = ScopePicker::new(&config, known);
+            let _ = terminal.draw(|frame| picker.render(frame));
+        } else {
+            let _ = terminal.draw(|frame| app.render(frame));
+        }
+        let _ = terminal.hide_cursor();
+        loop {
+            tokio::time::sleep(Duration::from_secs(3600)).await;
+        }
     }
     if !std::io::stdout().is_terminal() {
         eprintln!("passuff-tui: terminal UI requires a terminal (use --snapshot)");
@@ -373,22 +380,6 @@ fn save_preferences(path: &Path, preferences: &TuiPreferences) -> Result<(), Str
     if let Err(error) = std::fs::rename(&temporary, path) {
         let _ = std::fs::remove_file(&temporary);
         return Err(format!("cannot save view settings: {error}"));
-    }
-    Ok(())
-}
-
-fn write_visual_snapshots(
-    dir: &Path,
-    screen: &str,
-    render: impl Fn(u16, u16) -> Vec<u8>,
-) -> std::io::Result<()> {
-    const SIZES: [(u16, u16, &str); 2] = [(80, 24, "80x24"), (120, 40, "120x40")];
-    std::fs::create_dir_all(dir)?;
-    for (width, height, label) in SIZES {
-        std::fs::write(
-            dir.join(format!("{screen}-{label}.png")),
-            render(width, height),
-        )?;
     }
     Ok(())
 }
