@@ -1,0 +1,50 @@
+{
+  "schema": 4,
+  "change": "passuff-tui-screenshots",
+  "status": "passed",
+  "head": "23c42acd97a20ddd373421267ae894fe39720df1",
+  "features_path": "givn/changes/passuff-tui-screenshots/specs",
+  "features_digest": "ee3c756ac6fefc130f0e639f1284707d0e1af1dff776900b35f103eca2991a95",
+  "command_digest": "35a094569ae36313ab870cd6093c367757767b4199936126ccb855e87e67532f",
+  "command": "./scripts/verify.sh --e2e",
+  "tested_content_digest": "5e44597af1fa150dc63efe55df5b2922128f52c95f33a155ae7621aa3e655a0d",
+  "content_scope": "change-proof/v1",
+  "runner_exit": 0,
+  "result": {
+    "total": 12,
+    "passed": 12,
+    "failed": 0,
+    "skipped": 0
+  },
+  "test_levels": {
+    "e2e": {
+      "status": "passed",
+      "total": 12,
+      "passed": 12,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 54.31547023
+    },
+    "non_e2e": {
+      "status": "not_applicable",
+      "total": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0
+    }
+  },
+  "test_level_evidence": {
+    "e2e": {
+      "inputs": {
+        "revision": "23c42acd97a20ddd373421267ae894fe39720df1",
+        "features_digest": "ee3c756ac6fefc130f0e639f1284707d0e1af1dff776900b35f103eca2991a95",
+        "command_digest": "35a094569ae36313ab870cd6093c367757767b4199936126ccb855e87e67532f",
+        "content_digest": "5e44597af1fa150dc63efe55df5b2922128f52c95f33a155ae7621aa3e655a0d",
+        "test_level": "e2e"
+      },
+      "result_digest": "3bbb28239e36688007a6b89ef4478ad0c91dfcc82dc10f2cf8a0b279e09fa61a"
+    }
+  },
+  "finished_at_unix": 1797662195
+}
