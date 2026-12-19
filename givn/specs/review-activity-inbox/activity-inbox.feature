@@ -321,8 +321,8 @@ Feature: Activity inbox
     Then  the TUI shows "1 unread of 1"
     And  the TUI shows "comment by @alice"
     And  the exit status is 0
-    Then  record visual reference "docs/design/screens/inbox/80x24--observed.svg"
-    And  record visual reference "docs/design/screens/inbox/120x40--observed.svg"
+    Then  record visual reference "docs/design/screens/inbox/80x24--observed.png"
+    And  record visual reference "docs/design/screens/inbox/120x40--observed.png"
 
   @e2e @activity-inbox
   Scenario: Developer opens an activity's details
@@ -339,8 +339,8 @@ Feature: Activity inbox
     And  the TUI shows "unread"
     And  the TUI shows "Enter open in browser"
     And  the exit status is 0
-    Then  record visual reference "docs/design/screens/inbox/80x24--activity-detail.svg"
-    And  record visual reference "docs/design/screens/inbox/120x40--activity-detail.svg"
+    Then  record visual reference "docs/design/screens/inbox/80x24--activity-detail.png"
+    And  record visual reference "docs/design/screens/inbox/120x40--activity-detail.png"
 
   @e2e @activity-inbox
   Scenario: Developer opens the pull request from an activity
@@ -353,8 +353,8 @@ Feature: Activity inbox
     Then  the browser opened "https://github.com/acme/api#42"
     And  the TUI does not show "Activity api#42"
     And  the exit status is 0
-    Then  record visual reference "docs/design/screens/inbox/80x24--pr-opened.svg"
-    And  record visual reference "docs/design/screens/inbox/120x40--pr-opened.svg"
+    Then  record visual reference "docs/design/screens/inbox/80x24--pr-opened.png"
+    And  record visual reference "docs/design/screens/inbox/120x40--pr-opened.png"
 
   @activity-inbox
   Scenario: Escape closes the activity detail

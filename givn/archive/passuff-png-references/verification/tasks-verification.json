@@ -1,0 +1,50 @@
+{
+  "schema": 4,
+  "change": "passuff-png-references",
+  "status": "passed",
+  "head": "04613146d47b28728ec74c96f75412903261cfb0",
+  "features_path": "givn/changes/passuff-png-references/specs",
+  "features_digest": "a2914aa9efc1a454de1615ff3555f95915e2cee33b60040ba753cae7133115e1",
+  "command_digest": "35a094569ae36313ab870cd6093c367757767b4199936126ccb855e87e67532f",
+  "command": "./scripts/verify.sh --e2e",
+  "tested_content_digest": "4fdf7fdfccbb7c56aa77d96aeca6c159b0954d3666b1929465654f66040f4c84",
+  "content_scope": "change-proof/v1",
+  "runner_exit": 0,
+  "result": {
+    "total": 12,
+    "passed": 12,
+    "failed": 0,
+    "skipped": 0
+  },
+  "test_levels": {
+    "e2e": {
+      "status": "passed",
+      "total": 12,
+      "passed": 12,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 5.132229054
+    },
+    "non_e2e": {
+      "status": "not_applicable",
+      "total": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "seconds": 0.0
+    }
+  },
+  "test_level_evidence": {
+    "e2e": {
+      "inputs": {
+        "revision": "04613146d47b28728ec74c96f75412903261cfb0",
+        "features_digest": "a2914aa9efc1a454de1615ff3555f95915e2cee33b60040ba753cae7133115e1",
+        "command_digest": "35a094569ae36313ab870cd6093c367757767b4199936126ccb855e87e67532f",
+        "content_digest": "4fdf7fdfccbb7c56aa77d96aeca6c159b0954d3666b1929465654f66040f4c84",
+        "test_level": "e2e"
+      },
+      "result_digest": "3bbb28239e36688007a6b89ef4478ad0c91dfcc82dc10f2cf8a0b279e09fa61a"
+    }
+  },
+  "finished_at_unix": 1797648226
+}
